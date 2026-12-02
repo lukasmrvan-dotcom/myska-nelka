@@ -32,3 +32,7 @@ the approval secret is only in that script, never in this repo). API: `?action=r
 `?action=status&id=` → `{status: "čaká"|"schválené"|"zamietnuté"|"none"}`. Owner approves via e-mail links.
 Devices with progress from before the gate (`S.legacy`) stay unlocked and register as "Pôvodné zariadenie".
 script.google.com is not reachable from the cloud environment – test against a mocked route.
+
+## Parked: Google Play
+Publishing to Google Play is postponed by the owner. The full plan (fee, 12 testers/14 days, AAB,
+targetSdk, privacy policy, Families policy) is in `GOOGLE-PLAY.md` – don't redo the research, start from it.
