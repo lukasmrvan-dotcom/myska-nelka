@@ -24,3 +24,11 @@ Build tools: `apt-get install aapt zipalign apksigner dalvik-exchange android-sd
 (dl.google.com is not reachable from the cloud environment).
 The signing key `release.keystore` is NOT in the repo – the owner keeps it in the project backup zip;
 ask them to upload it. Never commit it.
+
+## Device approvals
+`docs/index.html` gates the app until the device is approved (`AUTH_API`, `gate()`, `authorized()`).
+Backend: the owner's own Google Apps Script web app (script + Sheet live in the owner's Google account;
+the approval secret is only in that script, never in this repo). API: `?action=request&id=&name=`,
+`?action=status&id=` → `{status: "čaká"|"schválené"|"zamietnuté"|"none"}`. Owner approves via e-mail links.
+Devices with progress from before the gate (`S.legacy`) stay unlocked and register as "Pôvodné zariadenie".
+script.google.com is not reachable from the cloud environment – test against a mocked route.
