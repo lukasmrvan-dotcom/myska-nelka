@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="2">
+<meta name="ff2-version" content="3">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -119,6 +119,7 @@ let L=null;
 function home(){
   L=null;setOpen=false;
   if(pendingUpdate&&NB&&NB.applyUpdate){pendingUpdate=false;NB.applyUpdate();return}
+  if(!authorized())return gate();
   app.innerHTML=`<div class="top"><h1>🐭 Myška Nelka</h1><span class="pill">🔥 ${S.streak} · ⭐ ${S.xp} XP</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
   <div class="grid">${T.map((t,i)=>{const s=S.stars[i]||0;return `<button class="tile" onclick="start(${i})"><div class="ic">${t.i}</div><b>${t.n}</b><div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>`}).join('')}</div>
   <p class="note">Slovná zásoba z First Friends 2 (Class Book), lekcie 1–10, plus bonusová lekcia 11 o kúpeľni. Hviezdy získaš za lekciu bez chýb.</p>`;
@@ -208,7 +209,66 @@ function end(win){
     app.innerHTML=`<div class="res"><div class="big">💔</div><h1>Došli srdiečka</h1><p>Nevadí, skús to ešte raz!</p><button class="btn ok" onclick="start(${i})">Skúsiť znova</button><button class="btn" onclick="home()">Späť na témy</button></div>`;
   }
 }
+// ---- Povolenia: each device must be approved by the author ----
+const AUTH_API='https://script.google.com/macros/s/AKfycbwbCPdibh7dxDiBQVWc6rzOW-f_jluImEfOjWBqjmgYY6b9us8mT7kmiIIAV9lKOTgm4w/exec';
+const AUTH_ST={'schválené':'ok','áno':'ok','ano':'ok','zamietnuté':'denied','nie':'denied','čaká':'pending','none':''};
+function devId(){if(!S.dev){const a=new Uint8Array(16);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<16;i++)a[i]=Math.random()*256|0}S.dev=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');save()}return S.dev}
+function authorized(){return !AUTH_API||S.auth==='ok'}
+async function authApi(action,extra){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(AUTH_API+'?action='+action+'&id='+devId()+(extra||'')+'&t='+Date.now(),{cache:'no-store',signal:ctl.signal});
+    const j=await r.json();const st=AUTH_ST[String(j.status).trim().toLowerCase()];return st===undefined?null:st}
+  finally{clearTimeout(t)}}
+let gateTimer=null,gateMsg='';
+function gate(){
+  clearTimeout(gateTimer);
+  const st=S.auth||'';
+  let body;
+  if(st==='pending'){
+    body=`<div class="big">⏳</div><h1>Čakám na schválenie</h1><p>Autor aplikácie dostal tvoju žiadosť${S.name?' (<b id="gn"></b>)':''}. Keď ju schváli, aplikácia sa sama odomkne.</p>
+    <button class="btn" onclick="gateCheck(true)">Skontrolovať znova</button>`;
+    gateTimer=setTimeout(()=>gateCheck(false),15000);
+  }else if(st==='denied'){
+    body=`<div class="big">🔒</div><h1>Bez povolenia</h1><p>Autor aplikácie povolenie pre toto zariadenie neudelil. Ak si myslíš, že ide o omyl, ozvi sa mu.</p>
+    <button class="btn" onclick="gateCheck(true)">Skontrolovať znova</button>`;
+  }else{
+    body=`<div class="big">🐭</div><h1>Ahoj! 👋</h1><p>Na spustenie aplikácie Myška Nelka potrebuješ povolenie od jej autora. Napíš svoje meno, aby autor vedel, kto o povolenie žiada.</p>
+    <input class="in" id="gname" maxlength="60" placeholder="Tvoje meno" autocomplete="name">
+    <button class="btn" id="greq" onclick="gateRequest()">Požiadať o povolenie</button>`;
+  }
+  app.innerHTML=`<div class="res">${body}<p class="note" id="gmsg"></p></div>`;
+  const gn=document.getElementById('gn');if(gn)gn.textContent=S.name;
+  document.getElementById('gmsg').textContent=gateMsg;gateMsg='';
+}
+async function gateRequest(){
+  const name=$('#gname').value.trim();
+  if(name.length<2){$('#gmsg').textContent='Napíš, prosím, svoje meno.';return}
+  $('#greq').disabled=true;$('#gmsg').textContent='Posielam žiadosť…';
+  try{const st=await authApi('request','&name='+encodeURIComponent(name));if(st===null)throw 0;S.name=name;S.auth=st||'pending';save()}
+  catch(e){gateMsg='Žiadosť sa nepodarilo odoslať. Skontroluj pripojenie na internet a skús znova.'}
+  if(S.auth==='ok')return unlocked();gate();
+}
+async function gateCheck(manual){
+  if(manual){const m=$('#gmsg');if(m)m.textContent='Kontrolujem…'}
+  try{const st=await authApi('status');if(st!==null){S.auth=st;save()}}
+  catch(e){if(manual)gateMsg='Nepodarilo sa spojiť. Skontroluj pripojenie na internet.'}
+  if(S.auth==='ok')return unlocked();
+  if(!L&&!setOpen)gate();
+}
+function unlocked(){clearTimeout(gateTimer);home();SFX.win();burst(80);toast('🎉 Povolenie udelené! Môžeš sa učiť.')}
+// Re-check an approved device now and then, so the author can revoke access
+let lastAuthCheck=0;
+async function authRecheck(){
+  if(!AUTH_API||S.auth!=='ok'||Date.now()-lastAuthCheck<6e5)return;lastAuthCheck=Date.now();
+  try{const st=await authApi('status');
+    if(st==='denied'){S.auth='denied';save();if(!L&&!setOpen)gate()}
+    else if(st===''&&S.legacy){await authApi('request','&name='+encodeURIComponent('Pôvodné zariadenie'))}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRecheck()});
+// Devices that already had progress before permissions existed keep working (author's own phone)
+if(AUTH_API&&!S.auth&&(S.xp>0||Object.keys(S.stars||{}).length)){S.auth='ok';S.legacy=true;save()}
 home();
+authRecheck();
 try{if(NB&&NB.justUpdated&&NB.justUpdated())setTimeout(()=>toast('✨ Aplikácia sa aktualizovala'),400)}catch(e){}
 </script>
 </body>
