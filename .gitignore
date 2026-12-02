@@ -1,0 +1,8 @@
+# Signing key must never be committed (public repo)
+*.keystore
+*.jks
+android/build/
+android/app/assets/
+*.apk
+*.idsig
+*.zip
