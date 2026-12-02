@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="23">
+<meta name="ff2-version" content="24">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -152,7 +152,7 @@ const T=[
 ];
 // Native bridge (Android app) with browser fallback
 const NB=window.AndroidApp||null;
-const def=()=>({xp:0,streak:0,last:'',stars:{},acc:'GB',slow:true,sfx:true,intro:true,voice:'mouse',mp:1.9});
+const def=()=>({xp:0,streak:0,last:'',stars:{},acc:'GB',slow:true,sfx:true,intro:true,voice:'mouse'});
 let S;try{S=Object.assign(def(),JSON.parse(NB?NB.load():localStorage.getItem('ff2')))}catch(e){S=def()}
 const save=()=>{const j=JSON.stringify(S);try{if(NB)NB.save(j);else localStorage.setItem('ff2',j)}catch(e){}try{scheduleCloud()}catch(e){}};
 // stars of the earlier numbered lessons -> the topics that replaced them
@@ -180,20 +180,30 @@ const speak=t=>{
 let ttsWait=null;
 function ttsReadyNow(){try{return !NB.ttsInfo||JSON.parse(NB.ttsInfo()).ready!==false}catch(e){return true}}
 const ttsSpeak=t=>{
- const mouse=S.voice==='mouse',pitch=mouse?(+S.mp||1.9):1,rate=(S.slow?.8:1)*(mouse?1.08:1);
- // Nelka's small mouse voice = higher pitch (needs app 1.4+; older apps speak normally)
+ syncVoice();const mouse=S.voice==='mouse',boy=petG()==='m',pitch=mouse?petPitch():1,rate=(S.slow?.8:1)*(mouse?1.08:1);
+ // the friend's character voice = higher pitch (needs app 1.4+; older apps speak normally)
  // right after start the phone's voice may still be loading (app 1.5+ tells us): wait up to ~8 s
  if(NB&&!ttsReadyNow()){clearInterval(ttsWait);let n=0;ttsWait=setInterval(()=>{if(ttsReadyNow()){clearInterval(ttsWait);ttsSpeak(t)}else if(++n>26)clearInterval(ttsWait)},300);return}
  if(NB){try{if(NB.speakEx)NB.speakEx(t,S.acc,rate,pitch);else NB.speak(t,S.acc,rate)}catch(e){toast('Zvuk sa nepodarilo prehrať.')}return}
  if(!('speechSynthesis' in window)){toast('Tento prehliadač zvuk neprehráva.');return}
  try{const ss=speechSynthesis;ss.cancel();loadV();
  const u=new SpeechSynthesisUtterance(t),re=new RegExp('^en[-_]'+S.acc,'i'),en=VO.filter(x=>re.test(x.lang)),any=VO.filter(x=>/^en/i.test(x.lang));
- // for Nelka prefer a female voice (names differ per system); avoid known male ones
+ // a girl friend gets a female voice, a boy a male one (names differ per system)
  const FEM=/female|woman|girl|libby|sonia|maisie|hollie|serena|kate|martha|stephanie|fiona|moira|tessa|karen|samantha|victoria|allison|ava|susan|zira|aria|jenny|emma|amy|gba|gbc|gbg|fis|sfg|tpc|tpf/i,MALE=/\bmale|man\b|daniel|arthur|oliver|ryan|george|thomas|alex|fred|david|mark|guy|brian|gbb|gbd|rjs|iol|iom|tpd/i;
- const pick=l=>mouse?(l.find(x=>FEM.test(x.name)&&!/\bmale/i.test(x.name))||l.find(x=>!MALE.test(x.name))||l[0]):l[0];
+ const pick=l=>boy?(l.find(x=>MALE.test(x.name)&&!/female/i.test(x.name))||l[0]):(l.find(x=>FEM.test(x.name)&&!/\bmale/i.test(x.name))||l.find(x=>!MALE.test(x.name))||l[0]);
  const v=pick(en)||pick(any);
  if(v){u.voice=v;u.lang=v.lang}else u.lang='en-'+S.acc;u.rate=rate;u.pitch=pitch;
  setTimeout(()=>ss.speak(u),80)}catch(e){toast('Zvuk sa nepodarilo prehrať.')}};
+// Android 1.5+: the app itself picks a female voice; for a boy friend we ask it for a male one.
+// The owner's own pick (voice picker) is kept per accent and per girl / boy: vsel.GB, vsel.GBm, ...
+const vKey=()=>(S.acc==='US'?'US':'GB')+(petG()==='m'?'m':'');
+let vSent=null,maleV={};
+function bestMale(c){if(maleV[c]!==undefined)return maleV[c];let vs=[];try{vs=JSON.parse(NB.voices())}catch(e){}
+ vs=vs.filter(v=>v.gender==='M').sort((a,b)=>(b.country===c)-(a.country===c)||a.net-b.net||a.name.localeCompare(b.name));
+ return maleV[c]=vs.length?vs[0].name:''}
+function syncVoice(){if(!NB||!NB.setVoice||!NB.voices||!ttsReadyNow())return;const c=S.acc==='US'?'US':'GB';
+ const want=(S.vsel||{})[vKey()]||(petG()==='m'?bestMale(c):'');
+ if(vSent!==c+'|'+want){try{NB.setVoice(c,want);vSent=c+'|'+want}catch(e){}}}
 // called by the Android back button: returns true if handled
 // Content updates (Android app): apply when the child is on the home screen
 let pendingUpdate=false;
@@ -322,8 +332,8 @@ function voiceInfoBox(){let i={};try{i=JSON.parse(NB.ttsInfo())}catch(e){}
   <button class="btn" onclick="voicePicker()">🎙️ Vybrať hlas · ${P().e} ${escH(petName())}</button>`}
 function voicePicker(){
   setOpen=true;let vs=[];try{vs=JSON.parse(NB.voices())}catch(e){}
-  const c=S.acc==='US'?'US':'GB',sel=(S.vsel||{})[c]||'';
-  vs.sort((a,b)=>(b.country===c)-(a.country===c)||(a.gender==='F'?-1:0)-(b.gender==='F'?-1:0)||a.net-b.net||a.name.localeCompare(b.name));
+  const c=S.acc==='US'?'US':'GB',sel=(S.vsel||{})[vKey()]||'',G=petG()==='m'?'M':'F';
+  vs.sort((a,b)=>(b.country===c)-(a.country===c)||(a.gender===G?-1:0)-(b.gender===G?-1:0)||a.net-b.net||a.name.localeCompare(b.name));
   const g=x=>x==='F'?'👩 ženský':x==='M'?'👨 mužský':'🎙️';
   const row=(name,label)=>`<button class="opt${sel===name?' sel':''}" style="text-align:left;font-size:16px" data-v="${escH(name)}" onclick="pickVoice(this.dataset.v)">${label}</button>`;
   app.innerHTML=`<div class="top"><button class="x" onclick="settings()">✕</button><h1 class="pt" style="flex:1">Hlas · ${P().e} ${escH(petName())}</h1></div>
@@ -332,7 +342,7 @@ function voicePicker(){
   ${vs.map(v=>row(v.name,`${v.country==='GB'?'🇬🇧':v.country==='US'?'🇺🇸':'🌍'} ${g(v.gender)} · ${escH(prettyVoice(v.name))}`)).join('')}</div>
   ${vs.length?'':'<p class="note">V telefóne sa nenašli žiadne anglické hlasy. Nainštaluj ich v Nastaveniach telefónu → Prevod textu na reč.</p>'}`;
 }
-function pickVoice(name){const c=S.acc==='US'?'US':'GB';S.vsel=Object.assign({},S.vsel,{[c]:name});save();try{NB.setVoice(c,name)}catch(e){}voicePicker();setTimeout(()=>speak(petHi()),150)}
+function pickVoice(name){S.vsel=Object.assign({},S.vsel,{[vKey()]:name});save();syncVoice();voicePicker();setTimeout(()=>speak(petHi()),150)}
 function setOpt(k,v){S[k]=v;save();settings();if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?petHi():'Hello!')}
 
 function start(i){
@@ -483,7 +493,7 @@ async function authRecheck(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRecheck()});
 
 // ---- Account: code to restore lessons + progress on a new phone; backup to the author's sheet ----
-const CLOUD_KEYS=['pet','petName','petOk','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
+const CLOUD_KEYS=['pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
 let cloudTimer=null;
 function scheduleCloud(){if(!AUTH_API||!S.code||S.auth!=='ok')return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,4000)}
 async function postApi(body,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
@@ -594,32 +604,36 @@ let introOn=false,introNext=null,introTimers=[];
 // Every animal shares Nelka's body, school straps and book; ears, face and tail differ.
 const mir=x=>x+`<g transform="scale(-1 1)">${x}</g>`;
 const PETS={
- mouse:{sk:'Myška',en:'mouse',e:'🐭',nm:'Nelka',c:'#969ba8',ft:'#f7a8ba',top:-138,wh:1,
+ mouse:{sk:'Myška',en:'mouse',e:'🐭',nm:'Nelka',g:'f',pi:1.9,c:'#969ba8',ft:'#f7a8ba',top:-138,wh:1,
   back:mir('<circle cx="-27" cy="-112" r="21" fill="#969ba8"/><circle cx="-27" cy="-112" r="13" fill="#ffa0b4"/>'),
   face:'<ellipse cx="0" cy="-79" rx="5" ry="4" fill="#f06e8c"/>',
   tail:'<path class="tail" d="M-22 -24 C-60 -20 -62 -60 -40 -62" stroke="#7c8296" stroke-width="5" fill="none" stroke-linecap="round"/>'},
- bunny:{sk:'Zajko',en:'bunny',e:'🐰',nm:'Hopka',c:'#d9c3a5',ft:'#c4ab88',top:-166,wh:1,
+ bunny:{sk:'Zajko',en:'bunny',e:'🐰',nm:'Hopko',g:'m',pi:1.45,c:'#d9c3a5',ft:'#c4ab88',top:-166,wh:1,
   back:mir('<ellipse cx="-14" cy="-128" rx="11" ry="32" transform="rotate(-10 -14 -128)" fill="#d9c3a5"/><ellipse cx="-14" cy="-126" rx="5.5" ry="23" transform="rotate(-10 -14 -128)" fill="#ffb3c4"/>'),
   face:'<path d="M-4.5 -81.5h9l-4.5 4.5z" fill="#f06e8c" stroke="#f06e8c" stroke-linejoin="round"/><rect x="-3.5" y="-72.5" width="7" height="6" rx="1.5" fill="#fff" stroke="#2d231e" stroke-width="1"/>',
   tail:'<circle class="tail" cx="-31" cy="-18" r="10" fill="#fff" stroke="#c4ab88" stroke-width="2"/>'},
- cat:{sk:'Mačička',en:'kitten',e:'🐱',nm:'Micka',c:'#f2a65a',ft:'#f8c896',top:-146,wh:1,
+ cat:{sk:'Mačička',en:'kitten',e:'🐱',nm:'Micka',g:'f',pi:1.8,c:'#f2a65a',ft:'#f8c896',top:-146,wh:1,
   back:mir('<path d="M-31 -96L-27 -140L-4 -115Z" fill="#f2a65a" stroke="#f2a65a" stroke-width="4" stroke-linejoin="round"/><path d="M-25 -104L-23 -130L-10 -115Z" fill="#ffb3c4"/>'),
   face:'<path d="M-7 -115l2 9M0 -117v10M7 -115l-2 9" stroke="#d9853a" stroke-width="3" stroke-linecap="round"/><path d="M-4.5 -81.5h9l-4.5 4.5z" fill="#f06e8c" stroke="#f06e8c" stroke-linejoin="round"/>',
   tail:'<path class="tail" d="M-22 -22C-58 -18 -66 -56 -50 -72" stroke="#e0913f" stroke-width="8" fill="none" stroke-linecap="round"/>'},
- dog:{sk:'Psík',en:'puppy',e:'🐶',nm:'Bobík',c:'#c48a52',ft:'#9c6a3a',top:-130,
+ dog:{sk:'Psík',en:'puppy',e:'🐶',nm:'Bobík',g:'m',pi:1.35,c:'#c48a52',ft:'#9c6a3a',top:-130,
   front:mir('<ellipse cx="-31" cy="-90" rx="11" ry="23" transform="rotate(20 -31 -90)" fill="#7d5228"/>'),
   face:'<ellipse cx="0" cy="-74" rx="15" ry="11" fill="#f1dcc0"/><path d="M-3.5 -71q3.5 10 7 0z" fill="#f06e8c"/><ellipse cx="0" cy="-80" rx="6" ry="4.5" fill="#2d231e"/>',
   tail:'<path class="tail" d="M-22 -26C-40 -28 -48 -42 -42 -54" stroke="#c48a52" stroke-width="7" fill="none" stroke-linecap="round"/>'},
- fox:{sk:'Líška',en:'fox',e:'🦊',nm:'Ryška',c:'#ee7d32',ft:'#4a3426',top:-152,
+ fox:{sk:'Líška',en:'fox',e:'🦊',nm:'Ryška',g:'f',pi:1.65,c:'#ee7d32',ft:'#4a3426',top:-152,
   back:mir('<path d="M-32 -98L-26 -146L-4 -116Z" fill="#ee7d32" stroke="#ee7d32" stroke-width="4" stroke-linejoin="round"/><path d="M-27.2 -136.4L-26 -146L-21.6 -140Z" fill="#3b2a1a" stroke="#3b2a1a" stroke-width="4" stroke-linejoin="round"/><path d="M-26 -106L-24 -132L-11 -116Z" fill="#fff3e6"/>'),
   face:mir('<ellipse cx="-12" cy="-72" rx="15" ry="11" fill="#fff6ea"/>')+'<ellipse cx="0" cy="-80" rx="4.5" ry="3.5" fill="#2d231e"/>',
   tail:'<g class="tail"><path d="M-22 -26C-56 -22 -66 -50 -56 -70" stroke="#ee7d32" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="-56" cy="-70" r="8.5" fill="#fff6ea"/></g>'},
- bear:{sk:'Medvedík',en:'teddy bear',e:'🐻',nm:'Brumko',c:'#a8743f',ft:'#7d5228',top:-132,
+ bear:{sk:'Medvedík',en:'teddy bear',e:'🐻',nm:'Brumko',g:'m',pi:1.15,c:'#a8743f',ft:'#7d5228',top:-132,
   back:mir('<circle cx="-25" cy="-111" r="13" fill="#a8743f"/><circle cx="-25" cy="-111" r="7" fill="#e9cfa6"/>'),
   face:'<ellipse cx="0" cy="-75" rx="14" ry="10" fill="#e9cfa6"/><ellipse cx="0" cy="-80" rx="6" ry="4.5" fill="#2d231e"/>',
   tail:'<circle class="tail" cx="-29" cy="-16" r="7" fill="#7d5228"/>'}
 };
 const P=()=>PETS[S.pet]||PETS.mouse;
+// girl ('f') or boy ('m'): the child can change it; it decides the voice
+const petG=()=>S.petG==='m'||S.petG==='f'?S.petG:P().g;
+// character pitch: the animal's own if it is its usual gender, else a generic girl / boy one
+const petPitch=()=>petG()===P().g?P().pi:petG()==='m'?1.35:1.8;
 const cleanName=x=>String(x||'').replace(/[<>"`\\&{}$]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
 const petName=()=>cleanName(S.petName)||P().nm;
 const petHi=()=>'Hi! I am '+petName()+', the little '+P().en+'!';
@@ -645,19 +659,23 @@ function petSvg(k,o){o=o||{};const p=PETS[k]||PETS.mouse,x=o.tail?-74:-48,w=o.ta
 function nelka(wave){return petSvg(S.pet,{wave})}
 // ---- Pet picker: first start (also offered once to children who had only Nelka), and from settings ----
 let petOpen=false,PK=null;
-function petPick(){L=null;setOpen=false;petOpen=true;PK={k:PETS[S.pet]?S.pet:'mouse',n:petName()};renderPick()}
+function petPick(){L=null;setOpen=false;petOpen=true;PK={k:PETS[S.pet]?S.pet:'mouse',n:petName(),g:petG()};renderPick()}
 function renderPick(){
  app.innerHTML=`<div class="top">${S.petOk?'<button class="x" onclick="home()" aria-label="Späť">✕</button>':''}<h1 style="flex:1">Vyber si kamaráta 🐾</h1></div>
  <p style="margin:0;font-weight:700;color:var(--mut)">Kto sa bude s tebou učiť angličtinu?</p>
  <div class="pets">${Object.keys(PETS).map(k=>`<button class="pet${k===PK.k?' sel':''}" type="button" onclick="pickPet('${k}')">${petSvg(k,{tail:1})}<b>${PETS[k].sk}</b></button>`).join('')}</div>
  <div class="q" style="font-size:19px;margin-top:18px">Ako sa bude volať?</div>
  <input class="in" id="pname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="${PETS[PK.k].nm}">
+ <div class="seg" style="margin-top:12px"><button class="opt${PK.g==='f'?' sel':''}" type="button" onclick="pickG('f')">👧 Dievčatko</button><button class="opt${PK.g==='m'?' sel':''}" type="button" onclick="pickG('m')">👦 Chlapček</button></div>
  <button class="btn ok" onclick="petDone()">Hotovo ▶</button>`;
  $('#pname').value=PK.n}
 function pickPet(k){const v=cleanName($('#pname').value);
  // a name the child did not type follows the animal; a name they typed stays
- PK.n=!v||v===PETS[PK.k].nm?PETS[k].nm:v;PK.k=k;renderPick();SFX.pop();speak('a '+PETS[k].en)}
-function petDone(){S.pet=PK.k;S.petName=cleanName($('#pname').value)||PETS[PK.k].nm;S.petOk=true;save();petOpen=false;intro(()=>home(),true)}
+ PK.n=!v||v===PETS[PK.k].nm?PETS[k].nm:v;PK.k=k;PK.g=PETS[k].g;renderPick();SFX.pop();previewSay('a '+PETS[k].en)}
+function pickG(g){PK.n=cleanName($('#pname').value);PK.g=g;renderPick();previewSay('Hello! I am '+(PK.n||PETS[PK.k].nm)+'!')}
+// speak with the animal / girl-boy being chosen (not saved yet)
+function previewSay(t){const o={pet:S.pet,petG:S.petG};S.pet=PK.k;S.petG=PK.g;try{speak(t)}finally{S.pet=o.pet;S.petG=o.petG}}
+function petDone(){S.pet=PK.k;S.petG=PK.g;S.petName=cleanName($('#pname').value)||PETS[PK.k].nm;S.petOk=true;save();petOpen=false;intro(()=>home(),true)}
 function coach(text,sub,delay){return `<div class="coach">${nelka(true)}<div class="say" style="animation-delay:${delay}ms">${text}${sub?`<small>${sub}</small>`:''}</div></div>`}
 // Points the child collects: hearts. Lives in a lesson are clover leaves (🍀)
 const HEART='💖';
