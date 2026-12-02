@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="24">
+<meta name="ff2-version" content="25">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -509,7 +509,30 @@ function accountBox(){
   ${S.code?`Kód účtu: <b id="acode" style="font-size:19px;letter-spacing:1px;user-select:text;-webkit-user-select:text">${escH(S.code)}</b><br>
   <span style="color:var(--mut)">Zapíš si ho. Na novom telefóne ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj srdiečka.${at?'<br>Posledná záloha: '+at:''}</span>`
   :'<span style="color:var(--mut)">Kód účtu sa načítava… (potrebný je internet)</span>'}</div>
-  ${S.code?'<button class="btn" onclick="copyCode()">📋 Kopírovať kód</button>':''}`}
+  ${S.code?'<button class="btn" onclick="copyCode()">📋 Kopírovať kód</button>':''}
+  ${deviceBox()}`}
+// ---- This device in the author's sheet: id + approval status as the script sees it ----
+let devSt;  // undefined = not checked yet, 'checking', 'err', or a status from authApi ('ok','pending','denied','')
+const DEV_ST={ok:'✅ schválené',pending:'⏳ čaká na schválenie',denied:'⛔ zamietnuté','':'❓ v tabuľke nie je',checking:'🔄 overujem…',err:'⚠️ nepodarilo sa overiť (skontroluj internet)'};
+function deviceBox(){
+  if(devSt===undefined)setTimeout(devCheck,0);
+  return `<div class="q" style="text-align:left;font-size:19px">📱 Toto zariadenie</div>
+  <div class="opt" id="devbox" style="cursor:default;text-align:left;font-size:15px;font-weight:600;line-height:1.6">${devInner()}</div>
+  <div class="seg"><button class="opt" onclick="devCheck()">🔄 Skontrolovať</button><button class="opt" onclick="copyDev()">📋 Kopírovať ID</button></div>`}
+function devInner(){const st=devSt===undefined?'checking':devSt;
+  return `Identifikátor: <b style="font-family:monospace;font-size:14px;word-break:break-all;user-select:text;-webkit-user-select:text">${escH(devId())}</b><br>
+  Stav u autora: <b>${DEV_ST[st]||escH(st)}</b>
+  ${S.legacy&&st!=='ok'?'<br><span style="color:var(--mut)">Pôvodné zariadenie: učiť sa dá aj bez schválenia, fotky a záloha až po schválení. V tabuľke ho hľadaj pod menom „Pôvodné zariadenie“.</span>':''}
+  ${st===''?'<button class="btn" style="margin-top:8px" onclick="devRequest()">📨 Požiadať o schválenie</button>':''}`}
+function devShow(){const b=document.getElementById('devbox');if(b)b.innerHTML=devInner()}
+async function devCheck(){devSt='checking';devShow();
+  try{const st=await authApi('status');devSt=st===null?'err':st}catch(e){devSt='err'}
+  devShow();
+  if(devSt==='ok'&&!S.code){try{await authApi('account')}catch(e){}if(S.code&&setOpen&&document.getElementById('devbox')&&!document.getElementById('acode'))settings()}}
+async function devRequest(){devSt='checking';devShow();
+  try{const st=await authApi('request','&name='+encodeURIComponent(S.name||(S.legacy?'Pôvodné zariadenie':'Zariadenie')));devSt=st===null?'err':(st||'pending')}catch(e){devSt='err'}
+  devShow()}
+function copyDev(){const id=devId();try{navigator.clipboard.writeText(id).then(()=>toast('ID je skopírované'),()=>toast('ID: '+id))}catch(e){toast('ID: '+id)}}
 function copyCode(){try{navigator.clipboard.writeText(S.code).then(()=>toast('Kód je skopírovaný'),()=>toast('Kód si opíš: '+S.code))}catch(e){toast('Kód si opíš: '+S.code)}}
 function restoreScreen(){
   setOpen=true;
