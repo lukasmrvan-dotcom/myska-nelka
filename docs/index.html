@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="25">
+<meta name="ff2-version" content="27">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -496,7 +496,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRechec
 const CLOUD_KEYS=['pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
 let cloudTimer=null;
 function scheduleCloud(){if(!AUTH_API||!S.code||S.auth!=='ok')return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,4000)}
-async function postApi(body,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
+async function postApi(body,ms,ext){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
+  if(ext)ext.addEventListener('abort',()=>ctl.abort());
   try{const r=await fetch(AUTH_API,{method:'POST',body:JSON.stringify(Object.assign({id:devId(),code:S.code},body)),signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}}
 async function cloudSave(){const d={};CLOUD_KEYS.forEach(k=>{if(S[k]!==undefined)d[k]=S[k]});
   try{const r=await postApi({action:'save',data:JSON.stringify(d)},30000);if(r&&r.ok){S.cloudAt=Date.now();const j=JSON.stringify(S);try{if(NB)NB.save(j);else localStorage.setItem('ff2',j)}catch(e){}}}catch(e){}}
@@ -571,21 +572,43 @@ function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL
   img.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};
   img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};img.src=u})}
+// Waiting for Gemini can take from a few seconds to ~2 minutes (overloaded models are retried),
+// so the screen keeps moving: elapsed seconds, a bar that never stops, changing messages and a cancel button.
+let PHJOB=0,PHCTL=null,PHTICK=null;
+const PH_STAGES=[[0,'Posielam fotku… 📤','Chvíľku strpenia.'],[3,'Čítam slovíčka… 🔍','Zvyčajne to trvá do 20 sekúnd.'],
+  [20,'Ešte chvíľku… 🧐','Na fotke je asi veľa slovíčok. Stále pracujem!'],
+  [45,'Google má teraz veľa práce ⏳','Skúšam to znova, nevzdávam sa! Môže to trvať aj 2 minúty.'],
+  [90,'Stále čakám na odpoveď… 🐢','Môžeš ešte počkať, alebo to zrušiť a skúsiť neskôr.']];
+function photoStop(){PHJOB++;clearInterval(PHTICK);if(PHCTL){try{PHCTL.abort()}catch(e){}}PHCTL=null}
+function photoCancel(){photoStop();photoStart()}
 async function photoPicked(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
-  app.innerHTML=`<div class="res">${coach('Čítam fotku… 🔍','Chvíľku strpenia, zvyčajne to trvá do 20 sekúnd.',0)}<div class="bar" style="margin-top:18px"><i id="pbar" style="width:5%"></i></div></div>`;
-  let pct=5;const tick=setInterval(()=>{pct=Math.min(92,pct+(95-pct)*.08);const b=document.getElementById('pbar');if(b)b.style.width=pct+'%'},400);
+  photoStop();const job=PHJOB,t0=Date.now();PHCTL=new AbortController();const ctl=PHCTL;
+  app.innerHTML=`<div class="res">${coach('<span id="pmsg">'+PH_STAGES[0][1]+'</span>','<span id="psub">'+PH_STAGES[0][2]+'</span>',0)}
+  <div class="bar" style="margin-top:18px"><i id="pbar" style="width:3%"></i></div>
+  <p class="note" id="ptime" style="font-size:16px;font-weight:700">⏱ 0 s</p>
+  <button class="btn" style="background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:5px;margin-top:14px" onclick="photoCancel()">Zrušiť</button></div>`;
+  let stage=0;
+  PHTICK=setInterval(()=>{const b=document.getElementById('pbar');if(!b){photoStop();return}
+    const s=(Date.now()-t0)/1000;b.style.width=(3+92*(1-Math.exp(-s/40))).toFixed(1)+'%';
+    const tm=document.getElementById('ptime');if(tm)tm.textContent='⏱ '+Math.floor(s)+' s';
+    let k=stage;while(k+1<PH_STAGES.length&&s>=PH_STAGES[k+1][0])k++;
+    if(k!==stage){stage=k;const m=document.getElementById('pmsg'),u=document.getElementById('psub');if(m)m.textContent=PH_STAGES[k][1];if(u)u.textContent=PH_STAGES[k][2]}},500);
+  const gone=()=>job!==PHJOB||!document.getElementById('pbar');
   let msg='';
   try{
     if(!S.code)await authApi('account');
-    const image=await shrink(f);const r=await postApi({action:'photo',image,mime:'image/jpeg'},90000);
-    if(r&&r.ok&&r.lesson&&r.lesson.words&&r.lesson.words.length){clearInterval(tick);SFX.combo();return ownEditor(r.lesson)}
+    const image=await shrink(f);if(gone())return;
+    const r=await postApi({action:'photo',image,mime:'image/jpeg'},180000,ctl.signal);
+    if(gone())return;
+    if(r&&r.ok&&r.lesson&&r.lesson.words&&r.lesson.words.length){photoStop();SFX.combo();return ownEditor(r.lesson)}
     const e=r&&r.error;
     msg=e==='no_key'?'Autor ešte nenastavil čítanie fotiek (chýba Gemini kľúč).':e==='limit'?'Dnes si už poslal(a) veľa fotiek. Skús to zajtra.'
       :e==='not_approved'||e==='no_account'?'Toto zariadenie ešte nemá povolenie alebo účet.':r&&r.ok?'Na fotke som nenašla žiadne anglické slovíčka. Skús ostrejšiu fotku.'
       :'Fotku sa nepodarilo prečítať. Skús to znova.'+(r&&r.detail?' ('+String(r.detail).slice(0,120)+')':'');
-  }catch(e){msg='Nepodarilo sa spojiť. Skontroluj pripojenie na internet a skús znova.'}
-  clearInterval(tick);photoStart();toast(msg);
+  }catch(e){if(gone())return;
+    msg=e&&e.name==='AbortError'?'Čítanie fotky trvalo príliš dlho (viac ako 3 minúty). Gemini je asi preťažený, skús to o chvíľu.':'Nepodarilo sa spojiť. Skontroluj pripojenie na internet a skús znova. ('+String(e&&(e.name+' '+e.message)||'').slice(0,80)+')'}
+  photoStop();photoStart();toast(msg);
 }
 function ownEditor(lesson,editId){
   setOpen=true;
