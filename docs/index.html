@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="20">
+<meta name="ff2-version" content="22">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -75,7 +75,28 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 @keyframes tw{50%{transform:scale(.4);opacity:.4}}
 .cloud{animation:drift 14s linear infinite}
 @keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
-@media(prefers-reduced-motion:reduce){.walker,.bob,.footL,.footR,.tail,.cloud,.tw{animation:none}.bubble,.lt,#intro h1,#intro .sub,#intro .go{animation:none;opacity:1}.lt1{transform:translate(-62px,-122px)}.lt2{transform:translate(-112px,-92px)}.lt3{transform:translate(-128px,-40px)}}
+/* each animal has its own entrance (the class p-<pet> is on #intro) */
+#intro.p-bunny .bob{animation:hopb .42s ease-out 5,hop .6s 2.2s ease-out}
+@keyframes hopb{50%{transform:translateY(-30px)}}
+#intro.p-bunny .footL,#intro.p-bunny .footR{animation:none}
+#intro.p-cat .walker{animation:walkin 2.1s ease-in-out forwards}
+#intro.p-cat .bob{animation:bob .525s ease-in-out 4 alternate,stretch .8s 2.2s ease-in-out}
+@keyframes stretch{40%{transform:scale(1.12,.86)}75%{transform:scale(.95,1.06)}}
+#intro.p-cat .footL{animation-duration:.525s;animation-iteration-count:4}#intro.p-cat .footR{animation:step .525s .26s 4 alternate}
+#intro.p-dog .walker{animation:walkin 1.3s cubic-bezier(.2,.8,.35,1.25) forwards}
+#intro.p-dog .bob{animation:bob .15s ease-in-out 9 alternate,hop .6s 2.2s ease-out}
+#intro.p-dog .footL{animation:step .15s 9 alternate}#intro.p-dog .footR{animation:step .15s .07s 9 alternate}
+#intro.p-dog .tail{animation-duration:.16s}
+#intro.p-fox .walker{animation:walkinR 2.1s cubic-bezier(.25,.6,.35,1) forwards}
+@keyframes walkinR{from{transform:translateX(300px)}to{transform:translateX(0)}}
+#intro.p-fox .bob{animation:sneak .35s ease-in-out 6 alternate,pounce .7s 2.15s ease-out}
+@keyframes sneak{from{transform:translateY(0)}to{transform:translateY(4px) scale(1.04,.95)}}
+@keyframes pounce{20%{transform:scale(1.08,.88)}55%{transform:translateY(-52px) rotate(-6deg)}85%{transform:translateY(3px)}100%{transform:none}}
+#intro.p-bear .walker{animation:walkin 2.1s ease-out forwards}
+#intro.p-bear .bob{animation:waddle .35s ease-in-out 6 alternate,hop .6s 2.2s ease-out}
+@keyframes waddle{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#intro.p-bear .footL{animation:step .35s 6 alternate}#intro.p-bear .footR{animation:step .35s .17s 6 alternate}
+@media(prefers-reduced-motion:reduce){#intro .walker,#intro .bob,#intro .footL,#intro .footR,#intro .tail,.cloud,.tw{animation:none!important}.bubble,.lt,#intro h1,#intro .sub,#intro .go{animation:none;opacity:1}.lt1{transform:translate(-62px,-122px)}.lt2{transform:translate(-112px,-92px)}.lt3{transform:translate(-128px,-40px)}}
 /* ---- mascot coach on result screens ---- */
 .coach{display:flex;align-items:flex-end;gap:8px;margin:14px 0 2px;text-align:left}
 .coach svg{flex:none;width:86px;height:auto;animation:coachBob 1.6s ease-in-out infinite}
@@ -84,6 +105,15 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 .coach .say::before{content:"";position:absolute;left:-11px;bottom:14px;border:9px solid transparent;border-right-color:var(--line)}
 .coach .say small{display:block;font-weight:700;font-size:14px;color:var(--mut);margin-top:2px}
 .btn.next{font-size:20px}
+/* pet picker */
+.pets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pet{background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:8px 4px 10px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.pet svg{display:block;width:100%;height:92px}
+.pet b{display:block;font-size:15px;margin-top:4px}
+.pet.sel{border-color:var(--ok);background:var(--okbg)}
+.pet.sel svg{animation:petJump .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes petJump{35%{transform:translateY(-12px)}}
+.top h1.pt{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.coach svg{animation:none}.coach .say{animation:none;opacity:1}}
 .nut{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em}
 .tw-wrap{position:relative;display:grid}
@@ -167,8 +197,8 @@ const ttsSpeak=t=>{
 // called by the Android back button: returns true if handled
 // Content updates (Android app): apply when the child is on the home screen
 let pendingUpdate=false;
-function appUpdateReady(){pendingUpdate=true;if(!L&&!setOpen)NB.applyUpdate()}
-function appBack(){if(introOn){introDone();return true}if(L||setOpen){home();return true}return false}
+function appUpdateReady(){pendingUpdate=true;if(!L&&!setOpen&&!petOpen)NB.applyUpdate()}
+function appBack(){if(introOn){introDone();return true}if(petOpen&&!S.petOk)return false;if(L||setOpen||petOpen){home();return true}return false}
 let setOpen=false;
 // ---- Sound effects (synthesized, no files) ----
 let AC=null,MIX=null,ECHO=null;
@@ -249,10 +279,11 @@ let L=null;
 function LS(){return T.concat((S.custom||[]).map(c=>({n:c.n,i:c.i||'📷',w:c.w,key:'c'+c.id,cid:c.id})))}
 const lk=i=>{const l=LS()[i];return l?l.key:i};
 function home(){
-  L=null;setOpen=false;
+  L=null;setOpen=false;petOpen=false;
   if(pendingUpdate&&NB&&NB.applyUpdate){pendingUpdate=false;NB.applyUpdate();return}
   if(!authorized())return gate();
-  app.innerHTML=`<div class="top"><h1>🐭 Myška Nelka</h1><span class="pill" title="oriešky">🔥 ${S.streak} · ${NUT} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
+  if(!S.petOk)return petPick();
+  app.innerHTML=`<div class="top"><h1 class="pt">${petTitle()}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
   <div class="grid">${LS().map((t,i)=>{const s=S.stars[lk(i)]||0;return `<div class="tw-wrap"><button class="tile${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${t.i}</div><b>${t.cid?'':(i+1)+'. '}${t.n}</b>${t.sk?`<small>${t.sk}</small>`:''}<div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>${t.cid?`<button class="edit" onclick="editOwn('${t.cid}')" aria-label="Upraviť lekciu">✏️</button>`:''}</div>`}).join('')}
   <button class="tile add" onclick="photoStart()"><div class="ic">📷</div><b>Nová lekcia z fotky</b><div class="st" style="font-size:13px;letter-spacing:0">odfoť slovíčka</div></button></div>
   <p class="note">18 tém so slovíčkami pre malých školákov. Hviezdy získaš za lekciu bez chýb a vlastné lekcie si vytvoríš z fotky.</p>`;
@@ -263,6 +294,8 @@ function settings(){
   const seg=(k,v,lab)=>`<button class="opt${S[k]===v?' sel':''}" onclick="setOpt('${k}',${JSON.stringify(v).replace(/"/g,"'")})">${lab}</button>`;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">Nastavenia</h1></div>
   ${accountBox()}
+  <div class="q" style="text-align:left;font-size:19px">Kamarát</div>
+  <button class="btn ok" onclick="petPick()">${petTitle()} · zmeniť</button>
   <div class="q" style="text-align:left;font-size:19px">Prízvuk</div>
   <div class="seg">${seg('acc','GB','🇬🇧 Britský')}${seg('acc','US','🇺🇸 Americký')}</div>
   <div class="q" style="text-align:left;font-size:19px">Rýchlosť</div>
@@ -271,11 +304,11 @@ function settings(){
   <div class="seg">${seg('sfx',true,'🔔 Zapnuté')}${seg('sfx',false,'🔕 Vypnuté')}</div>
   <div class="q" style="text-align:left;font-size:19px">Úvodná animácia</div>
   <div class="seg">${seg('intro',true,'🎬 Zapnutá')}${seg('intro',false,'⏭️ Vypnutá')}</div>
-  <button class="btn ok" onclick="setOpen=false;intro(()=>settings(),true)">🐭 Prehrať úvod</button>
+  <button class="btn ok" onclick="setOpen=false;intro(()=>settings(),true)">${P().e} Prehrať úvod</button>
   <div class="q" style="text-align:left;font-size:19px">Hlas</div>
-  <div class="seg">${seg('voice','mouse','🐭 Myška')}${seg('voice','normal','🧑 Bežný')}</div>
+  <div class="seg">${seg('voice','mouse',P().e+' '+P().sk)}${seg('voice','normal','🧑 Bežný')}</div>
   ${NB&&NB.ttsInfo?voiceInfoBox():''}
-  <button class="btn" onclick="speak(S.voice==='mouse'?'Hi! I am Nelka, the little mouse. Let us learn English!':'Hello! Let us learn English together.')">🔊 Vyskúšať hlas</button>
+  <button class="btn" onclick="speak(S.voice==='mouse'?petHi()+' Let us learn English!':'Hello! Let us learn English together.')">🔊 Vyskúšať hlas</button>
   <p class="note">Na slovenských školách sa väčšinou učí britská angličtina. Google Prekladač používa americkú.</p>`;
 }
 // ---- Phone voice info + picker (Android app 1.5+) ----
@@ -294,13 +327,13 @@ function voicePicker(){
   const g=x=>x==='F'?'👩 ženský':x==='M'?'👨 mužský':'🎙️';
   const row=(name,label)=>`<button class="opt${sel===name?' sel':''}" style="text-align:left;font-size:16px" data-v="${escH(name)}" onclick="pickVoice(this.dataset.v)">${label}</button>`;
   app.innerHTML=`<div class="top"><button class="x" onclick="settings()">✕</button><h1 style="flex:1">Hlas Nelky</h1></div>
-  <p class="note" style="text-align:left">Klepni na hlas a Nelka sa ním ozve. Vybraný hlas sa použije v celej aplikácii (prízvuk ${c==='US'?'🇺🇸 americký':'🇬🇧 britský'}).</p>
+  <p class="note" style="text-align:left">Klepni na hlas a ${escH(petName())} sa ním ozve. Vybraný hlas sa použije v celej aplikácii (prízvuk ${c==='US'?'🇺🇸 americký':'🇬🇧 britský'}).</p>
   <div class="opts">${row('','⭐ Automaticky (odporúčané)')}
   ${vs.map(v=>row(v.name,`${v.country==='GB'?'🇬🇧':v.country==='US'?'🇺🇸':'🌍'} ${g(v.gender)} · ${escH(prettyVoice(v.name))}`)).join('')}</div>
   ${vs.length?'':'<p class="note">V telefóne sa nenašli žiadne anglické hlasy. Nainštaluj ich v Nastaveniach telefónu → Prevod textu na reč.</p>'}`;
 }
-function pickVoice(name){const c=S.acc==='US'?'US':'GB';S.vsel=Object.assign({},S.vsel,{[c]:name});save();try{NB.setVoice(c,name)}catch(e){}voicePicker();setTimeout(()=>speak('Hi! I am Nelka!'),150)}
-function setOpt(k,v){S[k]=v;save();settings();if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?'Hi! I am Nelka!':'Hello!')}
+function pickVoice(name){const c=S.acc==='US'?'US':'GB';S.vsel=Object.assign({},S.vsel,{[c]:name});save();try{NB.setVoice(c,name)}catch(e){}voicePicker();setTimeout(()=>speak(petHi()),150)}
+function setOpt(k,v){S[k]=v;save();settings();if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?petHi():'Hello!')}
 
 function start(i){
   const t=LS()[i],kinds=['pic','en2sk','listen','sk2en','type'];
@@ -321,7 +354,7 @@ function show(){
   if(q.k==='listen'){body=`<div class="q">Počúvaj a vyber slovo</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(0);ans=w[0];setTimeout(()=>speak(w[0]),300)}
   if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big">${w[2]||''}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
   L.ans=ans;L.sel=null;
-  app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill">❤️ ${L.hearts}</span></div>${body}
+  app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
   <div id="fb"></div><button class="btn" id="go" ${opts?'disabled':''} onclick="check()">Skontrolovať</button>`;
   if(!opts){const e=$('#ti');e.focus();e.addEventListener('keydown',k=>{if(k.key==='Enter')check()})}
@@ -362,7 +395,7 @@ function end(win){
     const badges=(L.miss===0?'<span class="badge">💯 Bez jedinej chyby</span>':'')+(st>prev&&prev>0?'<span class="badge">🏅 Nový rekord</span>':'')+(newDay&&S.streak>1?`<span class="badge">🔥 Séria ${S.streak} dní</span>`:'');
     app.innerHTML=`<div class="res"><div class="big trophy">🏆</div><h1>${title}</h1>
     <div class="stars-row">${[0,1,2].map(k=>`<span id="st${k}"${k<st?'':' class="off"'}>⭐</span>`).join('')}</div>
-    <p class="xp">+<span id="xpn">0</span> <span id="xpw">orieškov</span> ${NUT}</p><div>${badges}</div><p class="note" style="margin-top:6px">Chýb: ${L.miss}</p>
+    <p class="xp">+<span id="xpn">0</span> <span id="xpw">srdiečok</span> ${HEART}</p><div>${badges}</div><p class="note" style="margin-top:6px">Chýb: ${L.miss}</p>
     ${nx<0?coach('Všetky lekcie máš na 3 hviezdy! 🌟','Si naozajstná hviezda angličtiny!',cDelay)
       :nx===i+1?coach('Ideme na ďalšiu lekciu? 🚀','Čaká nás: '+LS()[nx].i+' '+LS()[nx].n,cDelay)
       :coach('Zopakujeme si ešte jednu? 📚','Tu ti chýbajú hviezdičky: '+LS()[nx].i+' '+LS()[nx].n,cDelay)}
@@ -370,12 +403,12 @@ function end(win){
     <button class="btn" onclick="start(${i})">Skúsiť znova</button><button class="btn" onclick="home()">Späť na témy</button></div>`;
     SFX.win();burst(st===3?110:st===2?80:50);
     for(let k=0;k<st;k++)setTimeout(()=>{const e=document.getElementById('st'+k);if(e){e.className='on';SFX.star(k)}},650+k*420);
-    const xe=document.getElementById('xpn'),t0=performance.now();(function c(now){const p=Math.min(1,(now-t0)/1200);if(document.body.contains(xe)){const v=Math.round(gain*p);if(v!==+xe.textContent&&v%2===0)SFX.tick(v/2);xe.textContent=v;const w=document.getElementById('xpw');if(w)w.textContent=nutWord(v);if(p<1)requestAnimationFrame(c)}})(t0);
+    const xe=document.getElementById('xpn'),t0=performance.now();(function c(now){const p=Math.min(1,(now-t0)/1200);if(document.body.contains(xe)){const v=Math.round(gain*p);if(v!==+xe.textContent&&v%2===0)SFX.tick(v/2);xe.textContent=v;const w=document.getElementById('xpw');if(w)w.textContent=heartWord(v);if(p<1)requestAnimationFrame(c)}})(t0);
     setTimeout(()=>{if(document.querySelector('.coach'))SFX.pop()},cDelay);
     const tok=L;setTimeout(()=>{if(L!==tok)return;speak((st===3?'Perfect! ':'Well done! ')+(nx<0?'You are a superstar!':nx===i+1?"Let's go to the next lesson!":"Let's practise one more!"))},cDelay+100);
   }else{
     SFX.lose();
-    app.innerHTML=`<div class="res"><div class="big">💔</div><h1>Došli srdiečka</h1>
+    app.innerHTML=`<div class="res"><div class="big">🍂</div><h1>Došli lístky</h1>
     ${coach('Nevadí! Skúsime to znova? 💪','Aj ja sa učím krok po krôčiku.',400)}
     <button class="btn ok next" onclick="start(${i})">Áno, ešte raz ▶</button><button class="btn" onclick="home()">Späť na témy</button></div>`;
     const tok=L;setTimeout(()=>{if(L===tok)speak("Don't worry! Let's try again!")},600);
@@ -450,7 +483,7 @@ async function authRecheck(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRecheck()});
 
 // ---- Account: code to restore lessons + progress on a new phone; backup to the author's sheet ----
-const CLOUD_KEYS=['xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
+const CLOUD_KEYS=['pet','petName','petOk','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
 let cloudTimer=null;
 function scheduleCloud(){if(!AUTH_API||!S.code||S.auth!=='ok')return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,4000)}
 async function postApi(body,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
@@ -464,7 +497,7 @@ function accountBox(){
   return `<div class="q" style="text-align:left;font-size:19px">👤 Môj účet</div>
   <div class="opt" style="cursor:default;text-align:left;font-size:15px;font-weight:600;line-height:1.6">
   ${S.code?`Kód účtu: <b id="acode" style="font-size:19px;letter-spacing:1px;user-select:text;-webkit-user-select:text">${escH(S.code)}</b><br>
-  <span style="color:var(--mut)">Zapíš si ho. Na novom telefóne ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj oriešky.${at?'<br>Posledná záloha: '+at:''}</span>`
+  <span style="color:var(--mut)">Zapíš si ho. Na novom telefóne ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj srdiečka.${at?'<br>Posledná záloha: '+at:''}</span>`
   :'<span style="color:var(--mut)">Kód účtu sa načítava… (potrebný je internet)</span>'}</div>
   ${S.code?'<button class="btn" onclick="copyCode()">📋 Kopírovať kód</button>':''}`}
 function copyCode(){try{navigator.clipboard.writeText(S.code).then(()=>toast('Kód je skopírovaný'),()=>toast('Kód si opíš: '+S.code))}catch(e){toast('Kód si opíš: '+S.code)}}
@@ -557,34 +590,86 @@ function ownDelete(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Naozaj
 if(AUTH_API&&!S.auth&&(S.xp>0||Object.keys(S.stars||{}).length)){S.auth='ok';S.legacy=true;save()}
 // ---- Intro scene: Nelka the mouse walks in to learn English ----
 let introOn=false,introNext=null,introTimers=[];
-// Small Nelka used as a coach on result screens
-function nelka(wave){return `<svg viewBox="-48 -142 96 150" aria-hidden="true">
- <ellipse cx="-13" cy="0" rx="11" ry="6" fill="#f7a8ba"/><ellipse cx="13" cy="0" rx="11" ry="6" fill="#f7a8ba"/>
- <ellipse cx="0" cy="-34" rx="28" ry="31" fill="#969ba8"/>
+// ---- The child's animal friend (chosen on first start, named by the child) ----
+// Every animal shares Nelka's body, school straps and book; ears, face and tail differ.
+const mir=x=>x+`<g transform="scale(-1 1)">${x}</g>`;
+const PETS={
+ mouse:{sk:'Myška',en:'mouse',e:'🐭',nm:'Nelka',c:'#969ba8',ft:'#f7a8ba',top:-138,wh:1,
+  back:mir('<circle cx="-27" cy="-112" r="21" fill="#969ba8"/><circle cx="-27" cy="-112" r="13" fill="#ffa0b4"/>'),
+  face:'<ellipse cx="0" cy="-79" rx="5" ry="4" fill="#f06e8c"/>',
+  tail:'<path class="tail" d="M-22 -24 C-60 -20 -62 -60 -40 -62" stroke="#7c8296" stroke-width="5" fill="none" stroke-linecap="round"/>'},
+ bunny:{sk:'Zajko',en:'bunny',e:'🐰',nm:'Hopka',c:'#d9c3a5',ft:'#c4ab88',top:-166,wh:1,
+  back:mir('<ellipse cx="-14" cy="-128" rx="11" ry="32" transform="rotate(-10 -14 -128)" fill="#d9c3a5"/><ellipse cx="-14" cy="-126" rx="5.5" ry="23" transform="rotate(-10 -14 -128)" fill="#ffb3c4"/>'),
+  face:'<path d="M-4.5 -81.5h9l-4.5 4.5z" fill="#f06e8c" stroke="#f06e8c" stroke-linejoin="round"/><rect x="-3.5" y="-72.5" width="7" height="6" rx="1.5" fill="#fff" stroke="#2d231e" stroke-width="1"/>',
+  tail:'<circle class="tail" cx="-31" cy="-18" r="10" fill="#fff" stroke="#c4ab88" stroke-width="2"/>'},
+ cat:{sk:'Mačička',en:'kitten',e:'🐱',nm:'Micka',c:'#f2a65a',ft:'#f8c896',top:-146,wh:1,
+  back:mir('<path d="M-31 -96L-27 -140L-4 -115Z" fill="#f2a65a" stroke="#f2a65a" stroke-width="4" stroke-linejoin="round"/><path d="M-25 -104L-23 -130L-10 -115Z" fill="#ffb3c4"/>'),
+  face:'<path d="M-7 -115l2 9M0 -117v10M7 -115l-2 9" stroke="#d9853a" stroke-width="3" stroke-linecap="round"/><path d="M-4.5 -81.5h9l-4.5 4.5z" fill="#f06e8c" stroke="#f06e8c" stroke-linejoin="round"/>',
+  tail:'<path class="tail" d="M-22 -22C-58 -18 -66 -56 -50 -72" stroke="#e0913f" stroke-width="8" fill="none" stroke-linecap="round"/>'},
+ dog:{sk:'Psík',en:'puppy',e:'🐶',nm:'Bobík',c:'#c48a52',ft:'#9c6a3a',top:-130,
+  front:mir('<ellipse cx="-31" cy="-90" rx="11" ry="23" transform="rotate(20 -31 -90)" fill="#7d5228"/>'),
+  face:'<ellipse cx="0" cy="-74" rx="15" ry="11" fill="#f1dcc0"/><path d="M-3.5 -71q3.5 10 7 0z" fill="#f06e8c"/><ellipse cx="0" cy="-80" rx="6" ry="4.5" fill="#2d231e"/>',
+  tail:'<path class="tail" d="M-22 -26C-40 -28 -48 -42 -42 -54" stroke="#c48a52" stroke-width="7" fill="none" stroke-linecap="round"/>'},
+ fox:{sk:'Líška',en:'fox',e:'🦊',nm:'Ryška',c:'#ee7d32',ft:'#4a3426',top:-152,
+  back:mir('<path d="M-32 -98L-26 -146L-4 -116Z" fill="#ee7d32" stroke="#ee7d32" stroke-width="4" stroke-linejoin="round"/><path d="M-27.2 -136.4L-26 -146L-21.6 -140Z" fill="#3b2a1a" stroke="#3b2a1a" stroke-width="4" stroke-linejoin="round"/><path d="M-26 -106L-24 -132L-11 -116Z" fill="#fff3e6"/>'),
+  face:mir('<ellipse cx="-12" cy="-72" rx="15" ry="11" fill="#fff6ea"/>')+'<ellipse cx="0" cy="-80" rx="4.5" ry="3.5" fill="#2d231e"/>',
+  tail:'<g class="tail"><path d="M-22 -26C-56 -22 -66 -50 -56 -70" stroke="#ee7d32" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="-56" cy="-70" r="8.5" fill="#fff6ea"/></g>'},
+ bear:{sk:'Medvedík',en:'teddy bear',e:'🐻',nm:'Brumko',c:'#a8743f',ft:'#7d5228',top:-132,
+  back:mir('<circle cx="-25" cy="-111" r="13" fill="#a8743f"/><circle cx="-25" cy="-111" r="7" fill="#e9cfa6"/>'),
+  face:'<ellipse cx="0" cy="-75" rx="14" ry="10" fill="#e9cfa6"/><ellipse cx="0" cy="-80" rx="6" ry="4.5" fill="#2d231e"/>',
+  tail:'<circle class="tail" cx="-29" cy="-16" r="7" fill="#7d5228"/>'}
+};
+const P=()=>PETS[S.pet]||PETS.mouse;
+const cleanName=x=>String(x||'').replace(/[<>"`\\&{}$]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
+const petName=()=>cleanName(S.petName)||P().nm;
+const petHi=()=>'Hi! I am '+petName()+', the little '+P().en+'!';
+// "🐰 Zajko Hopka" (just the name if it already says what animal it is)
+function petTitle(){const p=P(),n=petName();return p.e+' '+escH(n.toLowerCase().includes(p.sk.toLowerCase())?n:p.sk+' '+n)}
+// o: {wave: waving arm, anim: intro classes on feet, tail: draw the tail}
+function petParts(k,o){o=o||{};const p=PETS[k]||PETS.mouse,c=p.c,a=o.anim;
+ return `${o.tail?p.tail:''}<ellipse${a?' class="footL"':''} cx="-13" cy="0" rx="11" ry="6" fill="${p.ft}"/><ellipse${a?' class="footR"':''} cx="13" cy="0" rx="11" ry="6" fill="${p.ft}"/>
+ <ellipse cx="0" cy="-34" rx="28" ry="31" fill="${c}"/>
  <path d="M-16 -60 L-12 -14 M16 -60 L12 -14" stroke="#f28c28" stroke-width="5" stroke-linecap="round"/>
  <rect x="-24" y="-52" width="48" height="32" rx="3" fill="#3478dc"/><rect x="-21" y="-50" width="20.5" height="27" fill="#fff"/><rect x=".5" y="-50" width="20.5" height="27" fill="#faf8f0"/>
  <text x="-11" y="-31" font-size="11" font-weight="800" text-anchor="middle" fill="#e5484d" font-family="sans-serif">A</text><text x="11" y="-31" font-size="10" font-weight="800" text-anchor="middle" fill="#3478dc" font-family="sans-serif">Hi</text>
- <ellipse cx="-26" cy="-38" rx="8" ry="10" fill="#969ba8"/>
- ${wave?'<g style="transform-origin:26px -40px;animation:wag .4s ease-in-out infinite alternate"><ellipse cx="34" cy="-62" rx="8" ry="11" fill="#969ba8" transform="rotate(-30 34 -62)"/></g>':'<ellipse cx="26" cy="-38" rx="8" ry="10" fill="#969ba8"/>'}
- <circle cx="-27" cy="-112" r="21" fill="#969ba8"/><circle cx="-27" cy="-112" r="13" fill="#ffa0b4"/><circle cx="27" cy="-112" r="21" fill="#969ba8"/><circle cx="27" cy="-112" r="13" fill="#ffa0b4"/>
- <circle cx="0" cy="-86" r="32" fill="#969ba8"/>
+ <ellipse cx="-26" cy="-38" rx="8" ry="10" fill="${c}"/>
+ ${o.wave?`<g style="transform-origin:26px -40px;animation:wag .4s ease-in-out infinite alternate"><ellipse cx="34" cy="-62" rx="8" ry="11" fill="${c}" transform="rotate(-30 34 -62)"/></g>`:`<ellipse cx="26" cy="-38" rx="8" ry="10" fill="${c}"/>`}
+ ${p.back||''}<circle cx="0" cy="-86" r="32" fill="${c}"/>${p.front||''}${p.face}
  <ellipse cx="-11" cy="-92" rx="5.5" ry="7" fill="#2d231e"/><circle cx="-9.5" cy="-94.5" r="2" fill="#fff"/><ellipse cx="11" cy="-92" rx="5.5" ry="7" fill="#2d231e"/><circle cx="12.5" cy="-94.5" r="2" fill="#fff"/>
- <ellipse cx="-19" cy="-77" rx="6" ry="3.5" fill="#ffaabb"/><ellipse cx="19" cy="-77" rx="6" ry="3.5" fill="#ffaabb"/><ellipse cx="0" cy="-79" rx="5" ry="4" fill="#f06e8c"/>
+ <ellipse cx="-19" cy="-77" rx="6" ry="3.5" fill="#ffaabb"/><ellipse cx="19" cy="-77" rx="6" ry="3.5" fill="#ffaabb"/>
  <path d="M-4 -73 Q0 -67 4 -73" stroke="#2d231e" stroke-width="1.8" fill="none" stroke-linecap="round"/>
- <path d="M-8 -78 L-30 -82 M-8 -76 L-30 -74 M8 -78 L30 -82 M8 -76 L30 -74" stroke="#2d231e" stroke-width="1.3"/></svg>`}
+ ${p.wh?'<path d="M-8 -78 L-30 -82 M-8 -76 L-30 -74 M8 -78 L30 -82 M8 -76 L30 -74" stroke="#2d231e" stroke-width="1.3"/>':''}`}
+function petSvg(k,o){o=o||{};const p=PETS[k]||PETS.mouse,x=o.tail?-74:-48,w=o.tail?124:96;
+ return `<svg viewBox="${x} ${p.top} ${w} ${8-p.top}" aria-hidden="true">${petParts(k,o)}</svg>`}
+// Small friend used as a coach on result screens
+function nelka(wave){return petSvg(S.pet,{wave})}
+// ---- Pet picker: first start (also offered once to children who had only Nelka), and from settings ----
+let petOpen=false,PK=null;
+function petPick(){L=null;setOpen=false;petOpen=true;PK={k:PETS[S.pet]?S.pet:'mouse',n:petName()};renderPick()}
+function renderPick(){
+ app.innerHTML=`<div class="top">${S.petOk?'<button class="x" onclick="home()" aria-label="Späť">✕</button>':''}<h1 style="flex:1">Vyber si kamaráta 🐾</h1></div>
+ <p style="margin:0;font-weight:700;color:var(--mut)">Kto sa bude s tebou učiť angličtinu?</p>
+ <div class="pets">${Object.keys(PETS).map(k=>`<button class="pet${k===PK.k?' sel':''}" type="button" onclick="pickPet('${k}')">${petSvg(k,{tail:1})}<b>${PETS[k].sk}</b></button>`).join('')}</div>
+ <div class="q" style="font-size:19px;margin-top:18px">Ako sa bude volať?</div>
+ <input class="in" id="pname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="${PETS[PK.k].nm}">
+ <button class="btn ok" onclick="petDone()">Hotovo ▶</button>`;
+ $('#pname').value=PK.n}
+function pickPet(k){const v=cleanName($('#pname').value);
+ // a name the child did not type follows the animal; a name they typed stays
+ PK.n=!v||v===PETS[PK.k].nm?PETS[k].nm:v;PK.k=k;renderPick();SFX.pop();speak('a '+PETS[k].en)}
+function petDone(){S.pet=PK.k;S.petName=cleanName($('#pname').value)||PETS[PK.k].nm;S.petOk=true;save();petOpen=false;intro(()=>home(),true)}
 function coach(text,sub,delay){return `<div class="coach">${nelka(true)}<div class="say" style="animation-delay:${delay}ms">${text}${sub?`<small>${sub}</small>`:''}</div></div>`}
-// Walnut kernel icon (no walnut emoji exists): two mirrored halves
-const NUT_HALF='<g stroke="#8f5e24" stroke-width="1" stroke-linejoin="round"><path d="M15.4 7.2C14.6 4.6 11.6 3.4 9.3 4.6 7 4.1 4.8 5.9 4.9 8.2 3 9.2 2.4 11.7 3.6 13.4 2.3 15 2.6 17.5 4.2 18.6 3.6 20.6 4.9 22.7 6.9 23c.5 2 2.6 3.2 4.6 2.6 1.1 1.6 3.3 2 4-.2.1-.4-.1-.9-.1-1.4V7.2z" fill="#c98b43"/><path d="M9 7.6c1.6.4 2.6 1.5 2.9 3.1M5.9 11.4c1.9-.2 3.5.6 4.3 2.1M5.7 16.6c1.7-.7 3.6-.3 4.8 1M7.9 20.8c1.3-.6 2.9-.4 3.9.7M12.6 6.4c-.6 1.3-.5 2.6.3 3.7M12.3 14.4c.9.6 1.9.8 2.8.5M12.1 23.2c.5-1 1.4-1.5 2.4-1.5" fill="none" stroke="#9a6326" stroke-linecap="round"/><path d="M7.6 5.9c.9-.6 2-.7 2.9-.2M4.6 10.3c.4-.8 1-1.3 1.8-1.4" fill="none" stroke="#f2c983" stroke-width="1.1" stroke-linecap="round"/></g>';
-const NUT=`<svg class="nut" viewBox="0 0 32 32" aria-hidden="true">${NUT_HALF}<g transform="translate(32 0) scale(-1 1)">${NUT_HALF}</g></svg>`;
-// Slovak plural: 1 oriešok, 2–4 oriešky, 0 / 5+ orieškov (points Nelka collects)
-function nutWord(n){return n===1?'oriešok':n>=2&&n<=4?'oriešky':'orieškov'}
+// Points the child collects: hearts. Lives in a lesson are clover leaves (🍀)
+const HEART='💖';
+// Slovak plural: 1 srdiečko, 2–4 srdiečka, 0 / 5+ srdiečok (points the child collects)
+function heartWord(n){return n===1?'srdiečko':n>=2&&n<=4?'srdiečka':'srdiečok'}
 // Which lesson Nelka suggests after lesson i: the next one, else the first without 3 stars
 function nextLesson(i){const n=LS().length;if(i+1<n)return i+1;for(let k=0;k<n;k++)if((S.stars[lk(k)]||0)<3)return k;return -1}
 
 function intro(next,force){
   if(!force&&S.intro===false)return next();
   introOn=true;introNext=next;
-  const d=document.createElement('div');d.id='intro';
+  const d=document.createElement('div');d.id='intro';d.className='p-'+(PETS[S.pet]?S.pet:'mouse');
   d.innerHTML=`<button class="skip" type="button">Preskočiť ⏭</button>
 <svg viewBox="-180 -230 360 260" aria-hidden="true">
  <g class="cloud"><ellipse cx="-110" cy="-195" rx="34" ry="14" fill="#fff" opacity=".9"/><ellipse cx="-90" cy="-205" rx="22" ry="14" fill="#fff" opacity=".9"/></g>
@@ -595,25 +680,7 @@ function intro(next,force){
  <path class="tw" style="animation-delay:.9s" d="M-60 -215l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#4fa3ff"/>
  <ellipse cx="0" cy="8" rx="190" ry="16" fill="#8fd07a"/>
  <g class="walker"><g class="bob">
-  <path class="tail" d="M-22 -24 C-60 -20 -62 -60 -40 -62" stroke="#7c8296" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <ellipse class="footL" cx="-13" cy="0" rx="11" ry="6" fill="#f7a8ba"/>
-  <ellipse class="footR" cx="13" cy="0" rx="11" ry="6" fill="#f7a8ba"/>
-  <ellipse cx="0" cy="-34" rx="28" ry="31" fill="#969ba8"/>
-  <path d="M-16 -60 L-12 -14 M16 -60 L12 -14" stroke="#f28c28" stroke-width="5" stroke-linecap="round"/>
-  <rect x="-24" y="-52" width="48" height="32" rx="3" fill="#3478dc"/>
-  <rect x="-21" y="-50" width="20.5" height="27" fill="#fff"/><rect x=".5" y="-50" width="20.5" height="27" fill="#faf8f0"/>
-  <text x="-11" y="-31" font-size="11" font-weight="800" text-anchor="middle" fill="#e5484d" font-family="sans-serif">A</text>
-  <text x="11" y="-31" font-size="10" font-weight="800" text-anchor="middle" fill="#3478dc" font-family="sans-serif">Hi</text>
-  <ellipse cx="-26" cy="-38" rx="8" ry="10" fill="#969ba8"/><ellipse cx="26" cy="-38" rx="8" ry="10" fill="#969ba8"/>
-  <circle cx="-27" cy="-112" r="21" fill="#969ba8"/><circle cx="-27" cy="-112" r="13" fill="#ffa0b4"/>
-  <circle cx="27" cy="-112" r="21" fill="#969ba8"/><circle cx="27" cy="-112" r="13" fill="#ffa0b4"/>
-  <circle cx="0" cy="-86" r="32" fill="#969ba8"/>
-  <ellipse cx="-11" cy="-92" rx="5.5" ry="7" fill="#2d231e"/><circle cx="-9.5" cy="-94.5" r="2" fill="#fff"/>
-  <ellipse cx="11" cy="-92" rx="5.5" ry="7" fill="#2d231e"/><circle cx="12.5" cy="-94.5" r="2" fill="#fff"/>
-  <ellipse cx="-19" cy="-77" rx="6" ry="3.5" fill="#ffaabb"/><ellipse cx="19" cy="-77" rx="6" ry="3.5" fill="#ffaabb"/>
-  <ellipse cx="0" cy="-79" rx="5" ry="4" fill="#f06e8c"/>
-  <path d="M-3 -73 Q0 -69 3 -73" stroke="#2d231e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <path d="M-8 -78 L-30 -82 M-8 -76 L-30 -74 M8 -78 L30 -82 M8 -76 L30 -74" stroke="#2d231e" stroke-width="1.3"/>
+  ${petParts(S.pet,{anim:1,tail:1})}
   <g class="lt lt1"><text x="0" y="-40" font-size="30" font-weight="900" text-anchor="middle" fill="#e5484d" font-family="sans-serif">A</text></g>
   <g class="lt lt2"><text x="0" y="-40" font-size="30" font-weight="900" text-anchor="middle" fill="#58b947" font-family="sans-serif">B</text></g>
   <g class="lt lt3"><text x="0" y="-40" font-size="30" font-weight="900" text-anchor="middle" fill="#f28c28" font-family="sans-serif">C</text></g>
@@ -621,7 +688,7 @@ function intro(next,force){
    <text x="88" y="-117" font-size="22" font-weight="900" text-anchor="middle" fill="#3b2a1a" font-family="Trebuchet MS,sans-serif">Hello! 👋</text></g>
  </g></g>
 </svg>
-<h1>🐭 Myška Nelka</h1>
+<h1>${petTitle()}</h1>
 <p class="sub">Poďme sa učiť angličtinu!</p>
 <button class="btn go" type="button">Začať ▶</button>`;
   document.body.appendChild(d);
@@ -640,8 +707,9 @@ function introDone(){
 let wasUpdated=false;try{wasUpdated=!!(NB&&NB.justUpdated&&NB.justUpdated())}catch(e){}
 home();
 authRecheck();
-// The intro plays over the first screen when the app opens (not after a silent content update)
-if(wasUpdated)setTimeout(()=>toast('✨ Aplikácia sa aktualizovala'),400);else intro(()=>{});
+// The intro plays over the first screen when the app opens (not after a silent content update);
+// a child who has not chosen an animal yet sees the picker first, and the intro after choosing
+if(wasUpdated)setTimeout(()=>toast('✨ Aplikácia sa aktualizovala'),400);else if(S.petOk||!authorized())intro(()=>{});
 </script>
 </body>
 </html>
