@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="18">
+<meta name="ff2-version" content="19">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -147,9 +147,13 @@ const speak=t=>{
   a.preservesPitch=true;a.playbackRate=S.slow?.88:1;
   const p=a.play();if(p)p.catch(e=>{if(e&&e.name==='NotSupportedError')fb()})}catch(e){fb()}};
 // phone / browser voice (used for the normal voice, and when a clip is missing or offline)
+let ttsWait=null;
+function ttsReadyNow(){try{return !NB.ttsInfo||JSON.parse(NB.ttsInfo()).ready!==false}catch(e){return true}}
 const ttsSpeak=t=>{
  const mouse=S.voice==='mouse',pitch=mouse?(+S.mp||1.9):1,rate=(S.slow?.8:1)*(mouse?1.08:1);
  // Nelka's small mouse voice = higher pitch (needs app 1.4+; older apps speak normally)
+ // right after start the phone's voice may still be loading (app 1.5+ tells us): wait up to ~8 s
+ if(NB&&!ttsReadyNow()){clearInterval(ttsWait);let n=0;ttsWait=setInterval(()=>{if(ttsReadyNow()){clearInterval(ttsWait);ttsSpeak(t)}else if(++n>26)clearInterval(ttsWait)},300);return}
  if(NB){try{if(NB.speakEx)NB.speakEx(t,S.acc,rate,pitch);else NB.speak(t,S.acc,rate)}catch(e){toast('Zvuk sa nepodarilo prehrať.')}return}
  if(!('speechSynthesis' in window)){toast('Tento prehliadač zvuk neprehráva.');return}
  try{const ss=speechSynthesis;ss.cancel();loadV();
