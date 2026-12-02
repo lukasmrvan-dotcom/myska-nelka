@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="22">
+<meta name="ff2-version" content="23">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -319,14 +319,14 @@ function voiceInfoBox(){let i={};try{i=JSON.parse(NB.ttsInfo())}catch(e){}
   <div class="opt" style="cursor:default;font-size:15px;text-align:left;font-weight:600;line-height:1.6">
    📱 Hlasový modul: <b>${escH(i.engine||'pripravuje sa…')}</b><br>🎙️ Hlas: <b>${escH(prettyVoice(i.voice))}</b>
    ${i.phoneDefault&&i.phoneDefault!==i.engine?`<br><span style="color:var(--mut)">Predvolený modul telefónu: ${escH(i.phoneDefault)}</span>`:''}</div>
-  <button class="btn" onclick="voicePicker()">🎙️ Vybrať hlas Nelky</button>`}
+  <button class="btn" onclick="voicePicker()">🎙️ Vybrať hlas · ${P().e} ${escH(petName())}</button>`}
 function voicePicker(){
   setOpen=true;let vs=[];try{vs=JSON.parse(NB.voices())}catch(e){}
   const c=S.acc==='US'?'US':'GB',sel=(S.vsel||{})[c]||'';
   vs.sort((a,b)=>(b.country===c)-(a.country===c)||(a.gender==='F'?-1:0)-(b.gender==='F'?-1:0)||a.net-b.net||a.name.localeCompare(b.name));
   const g=x=>x==='F'?'👩 ženský':x==='M'?'👨 mužský':'🎙️';
   const row=(name,label)=>`<button class="opt${sel===name?' sel':''}" style="text-align:left;font-size:16px" data-v="${escH(name)}" onclick="pickVoice(this.dataset.v)">${label}</button>`;
-  app.innerHTML=`<div class="top"><button class="x" onclick="settings()">✕</button><h1 style="flex:1">Hlas Nelky</h1></div>
+  app.innerHTML=`<div class="top"><button class="x" onclick="settings()">✕</button><h1 class="pt" style="flex:1">Hlas · ${P().e} ${escH(petName())}</h1></div>
   <p class="note" style="text-align:left">Klepni na hlas a ${escH(petName())} sa ním ozve. Vybraný hlas sa použije v celej aplikácii (prízvuk ${c==='US'?'🇺🇸 americký':'🇬🇧 britský'}).</p>
   <div class="opts">${row('','⭐ Automaticky (odporúčané)')}
   ${vs.map(v=>row(v.name,`${v.country==='GB'?'🇬🇧':v.country==='US'?'🇺🇸':'🌍'} ${g(v.gender)} · ${escH(prettyVoice(v.name))}`)).join('')}</div>
