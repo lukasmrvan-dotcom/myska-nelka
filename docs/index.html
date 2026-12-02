@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="19">
+<meta name="ff2-version" content="20">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -629,7 +629,6 @@ function intro(next,force){
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
   SFX.intro();
   T(()=>{SFX.star(0)},2700);T(()=>{SFX.star(1)},2900);T(()=>{SFX.star(2)},3100);
-  T(()=>speak("Hello! Let's learn English!"),3300);
   T(introDone,9000);
 }
 function introDone(){
