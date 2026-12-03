@@ -177,6 +177,11 @@ img.e3.pic.sm{width:80px;height:80px}
 .school .go2{background:linear-gradient(180deg,#ffe27a,#f6b62e);box-shadow:0 3px 0 #c48a12;border-radius:12px;padding:7px 12px;font-weight:900;font-size:14px;color:#3b2500}
 .school.ready{box-shadow:0 0 0 2px #4fbf61,0 4px 0 #2f8f45}.school.busy{cursor:default}
 .school .sparkle{font-size:20px;animation:tw 1.2s ease-in-out infinite}
+#pgate{position:fixed;inset:0;z-index:30;background:#120d2bcc;display:flex;align-items:center;justify-content:center;padding:20px}
+.pg-box{background:var(--card);color:var(--ink);border-radius:24px;padding:18px 18px 16px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 50px #0006}
+.pg-i img{width:56px;height:56px}.pg-box h2{margin:4px 0}.pg-box p{margin:6px 0;font-weight:700;color:var(--mut)}.pg-box p b{color:var(--ink);font-size:20px}
+.pg-msg{color:var(--bad)!important;min-height:1.2em}.pg-box .seg{margin-top:8px}
+.rm .own-b{position:absolute;top:-9px;left:-6px;width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:#fff;box-shadow:0 3px 6px #0003}.rm .own-b img{width:18px;height:18px}
 /* ---- the spell (photo being read) ---- */
 .spell{text-align:center}.spell h1{white-space:normal;font-size:24px;margin:6px 0 4px}.spell p{color:var(--mut);font-weight:700;margin:4px 8px 6px;line-height:1.4}
 .spell3d{position:relative;height:360px;border-radius:26px;overflow:hidden;margin:4px 0 12px;background:radial-gradient(90% 80% at 50% 30%,#6a4fc9,#33236f 60%,#1c1442);box-shadow:0 14px 30px #2a1d6344}
@@ -380,7 +385,7 @@ function syncVoice(){if(!NB||!NB.setVoice||!NB.voices||!ttsReadyNow())return;con
 // Content updates (Android app): apply when the child is on the home screen
 let pendingUpdate=false;
 function appUpdateReady(){pendingUpdate=true;if(!L&&!setOpen&&!petOpen)NB.applyUpdate()}
-function appBack(){if(introOn){introDone();return true}if(SN){snakeQuit();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
+function appBack(){if(introOn){introDone();return true}{const g=document.getElementById('pgate');if(g){g.remove();return true}}if(SN){snakeQuit();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
 let setOpen=false;
 // ---- Sound effects (synthesized, no files) ----
 let AC=null,MIX=null,ECHO=null;
@@ -460,39 +465,59 @@ let L=null;
 // ---- Lessons: built-in T + the user's own lessons from photos (S.custom) ----
 function LS(){return T.concat((S.custom||[]).map(c=>({n:c.n,i:c.i||'📷',w:c.w,key:'c'+c.id,cid:c.id})))}
 const lk=i=>{const l=LS()[i];return l?l.key:i};
-// ---- The enchanted castle: 6 floors x 3 rooms (the 18 topics of T, in order). A lesson passed (1+ star) = that
-// room's key; 3 keys open the floor's door (S.open = doors opened so far), which unlocks the next floor and gives a
-// reward the child's friend can wear (S.wear). The top floor's door is the castle's treasure.
-const FLOORS=[{n:'Vstupná brána',i:'🏰'},{n:'Sála zrkadiel',i:'🪞'},{n:'Učebňa kúziel',i:'🎒'},{n:'Hodinová komnata',i:'🕰️'},{n:'Zelená záhrada',i:'🌿'},{n:'Hviezdna veža',i:'⭐'}];
+// ---- The enchanted castle. S.route = the order of rooms (lesson keys): the 18 topics of T and the child's own books
+// from photos. Every 3 rooms make a floor. A new book is put on the CURRENT floor, in place of the next room without a
+// key; that room and all after it move one place on (owner's wish: school words inside the game, not apart at the end),
+// so the castle grows by floors. A lesson passed (1+ star) = that room's key; all keys of a floor open its door
+// (S.open = doors opened so far): the next floor unlocks and a reward comes. The top floor is always Hviezdna veža.
+const FLOOR_NAMES=[{n:'Vstupná brána',i:'🏰'},{n:'Sála zrkadiel',i:'🪞'},{n:'Učebňa kúziel',i:'🎒'},{n:'Hodinová komnata',i:'🕰️'},{n:'Zelená záhrada',i:'🌿'},
+  {n:'Rytierska sieň',i:'🏆'},{n:'Kúzelná kuchyňa',i:'🍳'},{n:'Tajná chodba',i:'🚪'},{n:'Klenotnica',i:'💎'},{n:'Trónna sála',i:'👑'},{n:'Izba snov',i:'🛏️'},
+  {n:'Strážna veža',i:'🔒'},{n:'Čarovná pivnica',i:'🧀'},{n:'Hudobná sála',i:'🎹'},{n:'Oblačná terasa',i:'🌊'}];
+const TOP_FLOOR={n:'Hviezdna veža',i:'⭐'};
 const ITEMS=[{id:'hat',n:'čarovný klobúk',e:'🎩'},{id:'glasses',n:'okuliare',e:'👓'},{id:'bow',n:'mašľa',e:'🎀'},{id:'scarf',n:'šál',e:'🧣'},{id:'crown',n:'korunka',e:'👑'},{id:'cape',n:'hviezdny plášť',e:'✨'}];
-const floorOf=i=>Math.floor(i/3);
-const opened=()=>Math.min(FLOORS.length,S.open|0);
-const roomOpen=i=>i>=T.length||floorOf(i)<=opened();
+// keep S.route in step with the lessons: drop deleted books, put books that are not there yet on the current floor
+function ensureRoute(){
+  const keys=new Set(LS().map(l=>l.key));let r=Array.isArray(S.route)?S.route.filter(k=>keys.has(k)):T.map(t=>t.key);
+  T.forEach(t=>{if(!r.includes(t.key))r.push(t.key)});S.route=r;
+  const miss=(S.custom||[]).map(c=>'c'+c.id).filter(k=>!r.includes(k));if(miss.length)routeInsert(miss,true);}
+function routeInsert(keys,quiet){const r=S.route,f=Math.min(S.open|0,Math.ceil(r.length/3));
+  let at=-1;for(let p=f*3;p<Math.min(r.length,f*3+3);p++){const i=keyIdx(r[p]);if(i<0||!hasKey(i)){at=p;break}}
+  if(at<0)at=Math.min(r.length,(f+1)*3);r.splice(at,0,...keys);if(!quiet)save()}
+const keyIdx=k=>LS().findIndex(l=>l.key===k);
+const nFloors=()=>Math.ceil((S.route||[]).length/3);
+const FLOORS_=()=>{const n=nFloors();return Array.from({length:n},(_,f)=>f===n-1?TOP_FLOOR:FLOOR_NAMES[f%FLOOR_NAMES.length])};
+const roomsOf=f=>(S.route||[]).slice(f*3,f*3+3).map(keyIdx).filter(i=>i>=0);
+const floorOf=i=>{const p=(S.route||[]).indexOf(lk(i));return p<0?-1:Math.floor(p/3)};
+const opened=()=>Math.min(nFloors(),S.open|0);
+const roomOpen=i=>{const f=floorOf(i);return f<0||f<=opened()};
 const hasKey=i=>(S.stars[lk(i)]||0)>0;
-const floorKeys=f=>[0,1,2].filter(k=>hasKey(f*3+k)).length;
-const doorReady=f=>f===opened()&&f<FLOORS.length&&floorKeys(f)===3;
+const floorKeys=f=>roomsOf(f).filter(hasKey).length;
+const doorReady=f=>f===opened()&&f<nFloors()&&roomsOf(f).length>0&&floorKeys(f)===roomsOf(f).length;
+// reward behind the door of floor f: the 5 wearables, the star cape on the top floor, hearts + a game on extra floors
+function rewardOf(f){const n=nFloors();if(f===n-1)return ITEMS[5];if(f<5)return ITEMS[f];return{id:'',n:'30 srdiečok a hra Hadík',e:'💖',bonus:1}}
+const myItems=()=>{if(!Array.isArray(S.items))S.items=ITEMS.slice(0,Math.min(S.open|0,6)).map(x=>x.id);return ITEMS.filter(x=>S.items.includes(x.id))};
 let flOpen=-1; // a finished floor the child unfolded to replay its rooms
 const DOOR_SVG='<svg viewBox="0 0 54 62" aria-hidden="true"><path d="M4 62 V26 a23 23 0 0 1 46 0 V62Z" fill="#6b4bd8"/><path d="M9 62 V27 a18 18 0 0 1 36 0 V62Z" fill="#7a4a26"/><path d="M27 9 V62" stroke="#3f2613" stroke-width="2"/><rect x="20" y="30" width="14" height="12" rx="3" fill="#ffd34d"/><path d="M23 30 v-4 a4 4 0 0 1 8 0 v4" stroke="#ffd34d" stroke-width="2.4" fill="none"/></svg>';
 // the room to play next on floor f: the first without a key, else the first without 3 stars
-function nextRoom(f){for(let k=0;k<3;k++)if(!hasKey(f*3+k))return f*3+k;for(let k=0;k<3;k++)if((S.stars[lk(f*3+k)]||0)<3)return f*3+k;return f*3}
-function roomCard(i,nx){const t=T[i],st=S.stars[lk(i)]||0;
-  return `<button class="rm c${i%3}${nx?' nx':''}" onclick="start(${i})"><div class="ic">${emo(t.i)}</div><b>${t.n}</b><div class="st">${[0,1,2].map(k=>emo('⭐',k<st?'':'off')).join('')}</div>${st?`<span class="k">${emo('🗝️')}</span>`:''}</button>`}
+function nextRoom(f){const rs=roomsOf(f);for(const i of rs)if(!hasKey(i))return i;for(const i of rs)if((S.stars[lk(i)]||0)<3)return i;return rs[0]}
+function roomCard(i,nx,k){const t=LS()[i],st=S.stars[lk(i)]||0;
+  return `<button class="rm c${k%3}${nx?' nx':''}${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${emo(t.i)}</div><b>${escH(t.n)}</b><div class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</div>${st?`<span class="k">${emo('🗝️')}</span>`:''}${t.cid?`<span class="own-b">${emo('📚')}</span>`:''}</button>`}
 function castleHtml(){
-  const op=opened(),cur=Math.min(op,FLOORS.length-1),all=op>=FLOORS.length,keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
+  ensureRoute();const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,rsC=roomsOf(cur),keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
   const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Hrať'} ▶</button>`;
-  const hero=`<div class="hero${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="badge2">${all?'Hrad je tvoj!':'Poschodie '+(cur+1)+' / '+FLOORS.length}</div>
-   <div class="glass"><div class="lv"><small>${all?'Celý hrad je otvorený':'Teraz si tu'}</small><b>${FLOORS[cur].n}</b><div class="kslots">${[0,1,2].map(k=>`<span class="${k<keys?'on':''}">${emo('🗝️')}</span>`).join('')}</div></div>${act}</div></div>`;
-  const floors=FLOORS.map((fl,f)=>{const locked=f>op,done=f<op,keysF=floorKeys(f),last=f===FLOORS.length-1,exp=f===cur&&!all||f===flOpen;
-    const sub=locked?'Zamknuté':done?`3 / 3 kľúčiky · ${ITEMS[f].e} ${ITEMS[f].n}`:`${keysF} / 3 kľúčiky`;
+  const hero=`<div class="hero${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="badge2">${all?'Hrad je tvoj!':'Poschodie '+(cur+1)+' / '+N}</div>
+   <div class="glass"><div class="lv"><small>${all?'Celý hrad je otvorený':'Teraz si tu'}</small><b>${FL[cur].n}</b><div class="kslots">${rsC.map((_,k)=>`<span class="${k<keys?'on':''}">${emo('🗝️')}</span>`).join('')}</div></div>${act}</div></div>`;
+  const floors=FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),keysF=floorKeys(f),last=f===N-1,exp=f===cur&&!all||f===flOpen,rw=rewardOf(f);
+    const sub=locked?'Zamknuté':done?`${rs.length} / ${rs.length} kľúčiky`:`${keysF} / ${rs.length} kľúčiky`;
     const right=locked?emo('🔒'):done?emo('✅'):'';
-    const head=`<button class="flr-h" onclick="${locked?`toast('🔒 Najprv otvor dvere na poschodí ${f}. ${f?FLOORS[f-1].n:''}')`:f===cur&&!all?'':`flOpen=flOpen===${f}?-1:${f};home()`}"><span class="n">${emo(fl.i)}</span><span class="t"><b>${f+1}. ${fl.n}</b><small>${sub}</small></span><span class="r">${right}</span></button>`;
+    const head=`<button class="flr-h" onclick="${locked?`toast('🔒 Najprv otvor dvere na poschodí ${f}. ${f?FL[f-1].n:''}')`:f===cur&&!all?'':`flOpen=flOpen===${f}?-1:${f};home()`}"><span class="n">${emo(fl.i)}</span><span class="t"><b>${f+1}. ${fl.n}</b><small>${sub}${rs.some(i=>LS()[i].cid)?' · '+emo('📚')+' tvoje slovíčka':''}</small></span><span class="r">${right}</span></button>`;
     let body='';
-    if(exp&&!locked){body=`<div class="flr-b"><div class="rooms2">${[0,1,2].map(k=>roomCard(f*3+k,f===cur&&!all&&f*3+k===nr&&!ready)).join('')}</div>`;
-      if(!done)body+=`<div class="dr">${DOOR_SVG}<div><b>${last?'Poklad hradu':'Čarovné dvere na '+(f+2)+'. poschodie'}</b><small>${ready?'Máš všetky kľúčiky!':`Nájdi ešte ${3-keysF} ${3-keysF===1?'kľúčik':'kľúčiky'}`} · ${ITEMS[f].e} ${ITEMS[f].n}</small></div>${ready?`<button class="play" onclick="openDoor(${f})">Otvoriť</button>`:''}</div>`;
+    if(exp&&!locked){body=`<div class="flr-b"><div class="rooms2">${rs.map((i,k)=>roomCard(i,f===cur&&!all&&i===nr&&!ready,k)).join('')}</div>`;
+      if(!done)body+=`<div class="dr">${DOOR_SVG}<div><b>${last?'Poklad hradu':'Čarovné dvere na '+(f+2)+'. poschodie'}</b><small>${ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-keysF} ${rs.length-keysF===1?'kľúčik':'kľúčiky'}`} · ${emo(rw.e)} ${rw.n}</small></div>${ready?`<button class="play" onclick="openDoor(${f})">Otvoriť</button>`:''}</div>`;
       body+='</div>'}
     return `<div class="flr${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl${f}">${head}${body}</div>`}).join('');
-  const have=ITEMS.slice(0,op);
-  return `${hero}${snakeCard()}<h3 class="sec">Poschodia hradu <small>${op} / ${FLOORS.length} dverí otvorených</small></h3>${floors}
+  const have=myItems();
+  return `${hero}${snakeCard()}<h3 class="sec">Poschodia hradu <small>${op} / ${N} dverí otvorených</small></h3>${floors}
    ${have.length?`<h3 class="sec">Šatník <small>čo si oblečieš</small></h3><div class="wardrobe2">${have.map(it=>`<button class="${S.wear===it.id?'on':''}" title="${it.n}" onclick="wearItem('${it.id}')">${emo(it.e)}</button>`).join('')}</div>`:''}`}
 // the live 3D castle on a floating island; windows glow on the floors already reached; the child waits at the gate
 function buildCastle(sc,cam){{cam.position.set(20,10,26);cam.lookAt(-1,2.4,0);sc.fog=new THREE.Fog(0x2a1d63,26,52);
@@ -508,8 +533,8 @@ function buildCastle(sc,cam){{cam.position.set(20,10,26);cam.lookAt(-1,2.4,0);sc
       part(new THREE.CylinderGeometry(.05,.05,1.2,5),gold,x,h+rh+.5,z,castle);part(new THREE.BoxGeometry(.7,.38,.04),std('#ff6fa3'),x+.38,h+rh+.85,z,castle)};
     tower(-3.3,2.5,1.1,6.4,2.4);tower(3.3,2.5,1.1,6.4,2.4);tower(-3.3,-2.5,1.1,6,2.2);tower(3.3,-2.5,1.1,6,2.2);tower(0,-.4,1.5,9.2,3.4);
     part(new THREE.BoxGeometry(1.6,2.2,.3),std('#6b4425'),0,1.1,2.35,castle);
-    const glow=new THREE.MeshStandardMaterial({color:0xffd34d,emissive:0xffb020,emissiveIntensity:2.2}),dark=std('#2a2350'),lit=Math.min(FLOORS.length,opened()+1);
-    for(let f=0;f<FLOORS.length;f++){const y=1.2+f*1.25;for(const an of[-.5,.5]){const w=part(new THREE.BoxGeometry(.32,.5,.12),f<lit?glow:dark,Math.sin(an)*1.52,y,Math.cos(an)*1.52-.4,castle);w.rotation.y=an;w.castShadow=false}}
+    const glow=new THREE.MeshStandardMaterial({color:0xffd34d,emissive:0xffb020,emissiveIntensity:2.2}),dark=std('#2a2350'),NF=Math.max(1,nFloors()),lit=Math.round(6*Math.min(NF,opened()+1)/NF);
+    for(let f=0;f<6;f++){const y=1.2+f*1.25;for(const an of[-.5,.5]){const w=part(new THREE.BoxGeometry(.32,.5,.12),f<lit?glow:dark,Math.sin(an)*1.52,y,Math.cos(an)*1.52-.4,castle);w.rotation.y=an;w.castShadow=false}}
     for(const [x,z] of [[-3.3,2.5],[3.3,2.5]])for(let f=0;f<3;f++){const w=part(new THREE.BoxGeometry(.28,.44,.1),f*2<lit?glow:dark,x,1.6+f*1.6,z+1.12,castle);w.castShadow=false}
     const lamp=new THREE.PointLight(0xffb84d,6,9);lamp.position.set(0,3,3.5);sc.add(lamp);
     const sg=new THREE.BufferGeometry(),pts=[];for(let i=0;i<220;i++)pts.push((Math.random()-.5)*80,8+Math.random()*30,-20-Math.random()*20);
@@ -520,7 +545,7 @@ function buildCastle(sc,cam){{cam.position.set(20,10,26);cam.lookAt(-1,2.4,0);sc
       dr.position.set(-6+Math.sin(t*.5)*1.5,8+Math.sin(t*1.7)*.4,3+Math.cos(t*.5)*1.2);dr.rotation.y=Math.cos(t*.5)>0?.6:-.6;flap(dr,t)}}}
 // The castle is first drawn as a still picture (works wherever the header face works); the moving 3D castle replaces it
 // only after its first frames are checked to really contain pixels - some phones run the loop but show nothing.
-function castleStill(w,h){const key=['castle',opened(),JSON.stringify(av()),S.wear,w,h].join('|');if(SNAP[key]!==undefined)return SNAP[key];
+function castleStill(w,h){const key=['castle',opened(),nFloors(),JSON.stringify(av()),S.wear,w,h].join('|');if(SNAP[key]!==undefined)return SNAP[key];
   const r=G3&&getR3();if(!r)return '';
   try{const old=new THREE.Vector2();r.getSize(old);const oldPR=r.getPixelRatio();r.setPixelRatio(2);r.setSize(w,h,false);
     const sc=new THREE.Scene();lights3(sc);const cam=new THREE.PerspectiveCamera(32,w/h,.1,100);const upd=buildCastle(sc,cam);upd(0);r.render(sc,cam);
@@ -536,13 +561,15 @@ function wearItem(id){S.wear=S.wear===id?'':id;save();SFX.pop();home();const it=
 // the door ceremony: key turns, door opens, reward appears; then the next floor is unlocked
 function openDoor(f){
   if(!doorReady(f))return;
-  const prevWear=S.wear;S.open=f+1;const it=ITEMS[f];S.wear=it.id;save();
-  const last=f===FLOORS.length-1,txt=`<h1>${last?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
-   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.n}.${!last?' Hore ťa čaká '+FLOORS[f+1].n+'.':' Si pánom celého hradu!'}</p>
+  const prevWear=S.wear,it=rewardOf(f);S.open=f+1;
+  if(it.id){S.wear=it.id;myItems();if(!S.items.includes(it.id))S.items.push(it.id)}else{S.xp+=30;S.tix=Math.min(TIX_MAX,(S.tix|0)+1)}
+  save();
+  const last=f===nFloors()-1,txt=`<h1>${last?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
+   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.bonus?'30 srdiečok a hru Hadík':it.n}.${!last?' Hore ťa čaká '+FLOORS_()[f+1].n+'.':' Si pánom celého hradu!'}</p>
    <button class="btn ok" onclick="ceremonyDone()">Ďalej ▶</button>`;
   const d=document.createElement('div');d.id='ceremony';
   if(!G3||G3LOST){ // no 3D: the 2D door
-    d.innerHTML=`<div class="cer-key">🗝️</div><div class="cer-door" id="cdoor"><div class="inside">${avImg({wear:it.id},150)}</div><div class="half l"></div><div class="half r"></div></div>${txt}`;
+    d.innerHTML=`<div class="cer-key">🗝️</div><div class="cer-door" id="cdoor"><div class="inside">${avImg({wear:it.id||S.wear},150)}</div><div class="half l"></div><div class="half r"></div></div>${txt}`;
     document.body.appendChild(d);SFX.go();
     setTimeout(()=>{const c=document.getElementById('cdoor');if(c)c.classList.add('open')},900);
     setTimeout(()=>{if(document.getElementById('ceremony')){SFX.win();burst(90)}},1900);return}
@@ -586,7 +613,7 @@ function openDoor(f){
     spk.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));const spm=new THREE.PointsMaterial({color:0xffe48a,size:.08,transparent:true,opacity:0});sc.add(new THREE.Points(spk,spm));
     // characters + key
     const kid=makeChild(av(),prevWear);sc.add(kid);
-    const kid2=makeChild(av(),it.id);kid2.position.set(-.4,up,0);kid2.visible=false;sc.add(kid2);
+    const kid2=makeChild(av(),it.id||prevWear);kid2.position.set(-.4,up,0);kid2.visible=false;sc.add(kid2);
     const dr=makeDragon();dr.scale.setScalar(.7);sc.add(dr);
     const key=new THREE.Group();part(new THREE.TorusGeometry(.16,.05,10,20),gold,0,.22,0,key);part(new THREE.CylinderGeometry(.045,.045,.5,10),gold,0,-.1,0,key);
     part(new THREE.BoxGeometry(.16,.07,.05),gold,.08,-.3,0,key);part(new THREE.BoxGeometry(.12,.07,.05),gold,.06,-.18,0,key);key.visible=false;sc.add(key);
@@ -623,9 +650,9 @@ function libraryHtml(){
   const own=LS().slice(T.length),n=own.length;
   const book=(t,k)=>{const i=T.length+k,st=S.stars[lk(i)]||0,gold=st>=3,c=BOOKC[k%BOOKC.length];
     return `<div class="bk-w"><button class="book${gold?' gold':''}${t.cid===S.newBook?' nb':''}" style="--a:${c[0]};--b:${c[1]}" onclick="start(${i})"><span class="ic">${emo(t.i)}</span><b>${escH(t.n)}</b><span class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</span></button>
-      <button class="bk-ed" onclick="editOwn('${t.cid}')" aria-label="Upraviť knihu">✏️</button></div>`};
-  const add=n<OWN_MAX?`<div class="bk-w"><button class="book add" onclick="photoStart()"><span class="ic">${emo('📷')}</span><b>Nová kniha z fotky</b><span class="st" style="font-size:11px">odfoť slovíčka</span></button></div>`:'';
-  const items=own.map(book);if(S.phJob||S.phReady)items.push(`<div class="bk-w"><button class="book magic" onclick="${S.phReady?'photoOpen()':"toast('✨ Iskrík ešte čaruje…')"}"><span class="ic">${emo('✨')}</span><b>${S.phReady?'Hotovo! Otvor ma':'Čaruje sa…'}</b><span></span></button></div>`);else if(add)items.push(add);
+      <button class="bk-ed" onclick="parentGate(()=>editOwn('${t.cid}'))" aria-label="Upraviť knihu">✏️</button></div>`};
+  const add=n<OWN_MAX?`<div class="bk-w"><button class="book add" onclick="parentGate(photoStart)"><span class="ic">${emo('📷')}</span><b>Nová kniha z fotky</b><span class="st" style="font-size:11px">odfoť slovíčka</span></button></div>`:'';
+  const items=own.map(book);if(S.phJob||S.phReady)items.push(`<div class="bk-w"><button class="book magic" onclick="${S.phReady?'parentGate(photoOpen)':"toast('✨ Iskrík ešte čaruje…')"}"><span class="ic">${emo('✨')}</span><b>${S.phReady?'Hotovo! Otvor ma':'Čaruje sa…'}</b><span></span></button></div>`);else if(add)items.push(add);
   const rows=[];for(let k=0;k<items.length;k+=3)rows.push(`<div class="shelf">${items.slice(k,k+3).join('')}</div><div class="plank"></div>`);
   return `<div class="lib"><div class="lib-h"><span class="li">${emo('📚')}</span><span><b>Kúzelná knižnica</b><small>${n?`${n} ${n===1?'kniha':n<5?'knihy':'kníh'} s tvojimi slovíčkami`:'Odfoť slovíčka zo školy a Iskrík z nich vyčaruje knihu'}${n>=OWN_MAX?' · polička je plná':''}</small></span></div>${rows.join('')}</div>`}
 function home(){
@@ -747,23 +774,23 @@ function end(win){
     const title=st===3?'Perfektné!':st===2?'Výborne!':'Dobrá práca!';
     const nx=nextLesson(i),cDelay=650+st*420+200;
     // castle: the first pass of a room gives its key; the third key of a floor sends the child to the door
-    const newKey=i<T.length&&prev===0,doorNow=i<T.length&&doorReady(floorOf(i));
+    const newKey=floorOf(i)>=0&&prev===0,doorNow=floorOf(i)>=0&&doorReady(floorOf(i));
     const badges=(newKey?'<span class="badge">🗝️ Nový kľúčik!</span>':'')+(S.tix>tixWas?'<span class="badge">🐍 +1 hra Hadík</span>':'')+(L.miss===0?'<span class="badge">💯 Bez jedinej chyby</span>':'')+(st>prev&&prev>0?'<span class="badge">🏅 Nový rekord</span>':'')+(newDay&&S.streak>1?`<span class="badge">🔥 Séria ${S.streak} dní</span>`:'');
     app.innerHTML=`<div class="res"><div class="big trophy">🏆</div><h1>${title}</h1>
     <div class="stars-row">${[0,1,2].map(k=>`<span id="st${k}"${k<st?'':' class="off"'}>⭐</span>`).join('')}</div>
     <p class="xp">+<span id="xpn">0</span> <span id="xpw">srdiečok</span> ${HEART}</p><div>${badges}</div><p class="note" style="margin-top:6px">Chýb: ${L.miss}</p>
-    ${doorNow?coach('Máš všetky 3 kľúčiky! 🗝️🗝️🗝️','Poď otvoriť čarovné dvere: '+FLOORS[floorOf(i)].n,cDelay)
+    ${doorNow?coach('Máš všetky 3 kľúčiky! 🗝️🗝️🗝️','Poď otvoriť čarovné dvere: '+FLOORS_()[floorOf(i)].n,cDelay)
       :nx<0?coach('Všetky lekcie máš na 3 hviezdy! 🌟','Si naozajstná hviezda angličtiny!',cDelay)
-      :nx===i+1?coach('Ideme na ďalšiu lekciu? 🚀','Čaká nás: '+LS()[nx].i+' '+LS()[nx].n,cDelay)
+      :nx===nextInRoute(i)?coach('Ideme na ďalšiu lekciu? 🚀','Čaká nás: '+LS()[nx].i+' '+LS()[nx].n,cDelay)
       :coach('Zopakujeme si ešte jednu? 📚','Tu ti chýbajú hviezdičky: '+LS()[nx].i+' '+LS()[nx].n,cDelay)}
-    ${doorNow?`<button class="btn ok next" onclick="home()">🚪 Ísť k dverám ▶</button>`:nx>=0?`<button class="btn ok next" onclick="start(${nx})">${nx===i+1?'Áno, ďalšia lekcia ▶':'Áno, zopakovať ▶'}</button>`:''}
+    ${doorNow?`<button class="btn ok next" onclick="home()">🚪 Ísť k dverám ▶</button>`:nx>=0?`<button class="btn ok next" onclick="start(${nx})">${nx===nextInRoute(i)?'Áno, ďalšia lekcia ▶':'Áno, zopakovať ▶'}</button>`:''}
     ${S.tix?`<button class="btn" style="background:linear-gradient(160deg,#5fd38a,#2f9e55);border-bottom-color:#237a40" onclick="snakeStart()">🐍 Zahrať si Hadíka (máš ${S.tix})</button>`:''}
     <button class="btn" onclick="start(${i})">Skúsiť znova</button><button class="btn" onclick="home()">Späť do hradu</button></div>`;
     SFX.win();burst(st===3?110:st===2?80:50);
     for(let k=0;k<st;k++)setTimeout(()=>{const e=document.getElementById('st'+k);if(e){e.className='on';SFX.star(k)}},650+k*420);
     const xe=document.getElementById('xpn'),t0=performance.now();(function c(now){const p=Math.min(1,(now-t0)/1200);if(document.body.contains(xe)){const v=Math.round(gain*p);if(v!==+xe.textContent&&v%2===0)SFX.tick(v/2);xe.textContent=v;const w=document.getElementById('xpw');if(w)w.textContent=heartWord(v);if(p<1)requestAnimationFrame(c)}})(t0);
     setTimeout(()=>{if(document.querySelector('.coach'))SFX.pop()},cDelay);
-    const tok=L;setTimeout(()=>{if(L!==tok)return;speak((st===3?'Perfect! ':'Well done! ')+(doorNow?"You have three keys! Let's open the door!":nx<0?'You are a superstar!':nx===i+1?"Let's go to the next lesson!":"Let's practise one more!"))},cDelay+100);
+    const tok=L;setTimeout(()=>{if(L!==tok)return;speak((st===3?'Perfect! ':'Well done! ')+(doorNow?"You have three keys! Let's open the door!":nx<0?'You are a superstar!':nx===nextInRoute(i)?"Let's go to the next lesson!":"Let's practise one more!"))},cDelay+100);
   }else{
     SFX.lose();
     app.innerHTML=`<div class="res"><div class="big">🍂</div><h1>Došli lístky</h1>
@@ -841,7 +868,7 @@ async function authRecheck(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRecheck()});
 
 // ---- Account: code to restore lessons + progress on a new phone; backup to the author's sheet ----
-const CLOUD_KEYS=['tix','open','wear','ownOpen','pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
+const CLOUD_KEYS=['route','items','tix','open','wear','ownOpen','pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
 let cloudTimer=null;
 function scheduleCloud(){if(!AUTH_API||!S.code||S.auth!=='ok')return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,4000)}
 async function postApi(body,ms,ext){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
@@ -975,7 +1002,7 @@ async function photoPoll(){
 function photoReady(lesson){
   clearTimeout(PHPOLL);PHIMG=null;S.phJob=null;S.phReady=lesson;save();
   try{SFX.combo()}catch(e){}
-  notice('📚 Iskrík vyčaroval novú knihu!','Otvoriť','photoOpen()');
+  notice('📚 Iskrík vyčaroval novú knihu!','Otvoriť','parentGate(photoOpen)');
   if(!L&&!setOpen&&!petOpen&&!introOn)home();
 }
 function photoFail(msg){clearTimeout(PHPOLL);PHIMG=null;S.phJob=null;save();notice('😕 '+msg,'OK','');if(!L&&!setOpen&&!petOpen&&!introOn)home()}
@@ -1140,7 +1167,9 @@ const HEART='💖';
 // Slovak plural: 1 srdiečko, 2–4 srdiečka, 0 / 5+ srdiečok (points the child collects)
 function heartWord(n){return n===1?'srdiečko':n>=2&&n<=4?'srdiečka':'srdiečok'}
 // Which lesson Nelka suggests after lesson i: the next one, else the first without 3 stars
-function nextLesson(i){const n=LS().length;if(i+1<n&&roomOpen(i+1))return i+1;for(let k=0;k<n;k++)if(roomOpen(k)&&(S.stars[lk(k)]||0)<3)return k;return -1}
+const nextInRoute=i=>{const r=S.route||[],p=r.indexOf(lk(i));return p>=0&&p+1<r.length?keyIdx(r[p+1]):-2};
+function nextLesson(i){const r=S.route||[],nx=nextInRoute(i);if(nx>=0&&roomOpen(nx))return nx;
+  for(const k of r){const j=keyIdx(k);if(j>=0&&roomOpen(j)&&(S.stars[lk(j)]||0)<3)return j}return -1}
 
 // ---- 3D characters (three.js, docs/hrad/three.min.js, MIT): the child's boy/girl and Iskrík the dragon ----
 const AV_SKIN=['#ffe0c7','#f2c39b','#d9a27a','#a8714a','#7a4e2d'];
@@ -1382,10 +1411,20 @@ function snakeEnd(win,why){const s=SN;s.over=true;s.run=false;const gain=s.score
 function snakeQuit(){if(SN){SN.over=true;SN=null}home()}
 
 // ---- "Slovíčka zo školy": the photo card at the very top of home (parents see it first) + Iskrík's spell ----
+// Parent lock: photos and editing words are for a grown-up (a sum of two two-digit numbers); stays open 10 minutes
+let PG_UNTIL=0;
+function parentGate(go){if(Date.now()<PG_UNTIL)return go();
+  const a=11+Math.floor(Math.random()*18),b=11+Math.floor(Math.random()*18),d=document.createElement('div');d.id='pgate';
+  d.innerHTML=`<div class="pg-box"><div class="pg-i">${emo('🔒')}</div><h2>Pre rodičov</h2><p>Fotenie a úpravu slovíčok robí rodič.<br>Koľko je <b>${a} + ${b}</b>?</p>
+   <input class="in" id="pgin" inputmode="numeric" maxlength="3" autocomplete="off"><p class="pg-msg" id="pgmsg"></p>
+   <div class="seg"><button class="opt" id="pgno">Zrušiť</button><button class="opt sel" id="pgok">Pokračovať</button></div></div>`;
+  document.body.appendChild(d);const inp=d.querySelector('#pgin');setTimeout(()=>inp.focus(),60);
+  const ok=()=>{if(+inp.value===a+b){PG_UNTIL=Date.now()+600000;d.remove();go()}else{d.querySelector('#pgmsg').textContent='To nie je správne. Skús znova.';inp.value='';SFX.bad()}};
+  d.querySelector('#pgok').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});d.querySelector('#pgno').onclick=()=>d.remove()}
 function schoolCard(){
-  if(S.phReady)return `<button class="school ready" onclick="photoOpen()"><span class="si">${emo('📚')}</span><b>Nová kniha je hotová</b><span class="go2">Otvoriť</span></button>`;
+  if(S.phReady)return `<button class="school ready" onclick="parentGate(photoOpen)"><span class="si">${emo('📚')}</span><b>Nová kniha je hotová</b><span class="go2">Otvoriť</span></button>`;
   if(S.phJob)return `<div class="school busy"><span class="si">${emo('🐉')}</span><b>Iskrík čaruje knihu…</b><span class="sparkle">✨</span></div>`;
-  return `<button class="school" onclick="photoStart()"><span class="si">${emo('📷')}</span><b>Slovíčka zo školy</b><span class="go2">Odfotiť</span></button>`}
+  return `<button class="school" onclick="parentGate(photoStart)"><span class="si">${emo('📷')}</span><b>Slovíčka zo školy</b><span class="go2">Odfotiť</span></button>`}
 // the spell scene: the photo floats, Iskrík breathes sparkles on it, letters fly out of it
 function spellScreen(image){
   app.innerHTML=`<div class="spell"><div class="spell3d${G3?'':' no3d'}" id="spell3d"><div class="fb">${emo('🐉')}${emo('📷')}</div></div>
