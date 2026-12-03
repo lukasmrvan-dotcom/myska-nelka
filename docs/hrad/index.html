@@ -583,7 +583,7 @@ function roomCard(i,nx,k){const t=LS()[i],st=S.stars[lk(i)]||0;
   return `<button class="rm c${k%3}${nx?' nx':''}${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${emo(t.i)}</div><b>${escH(t.n)}</b><div class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</div>${st?`<span class="k">${emo('🗝️')}</span>`:''}${t.cid?`<span class="own-b">${emo('📚')}</span>`:''}</button>`}
 function castleHtml(){
   ensureRoute();const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,rsC=roomsOf(cur),keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
-  const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Hrať'} ▶</button>`;
+  const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Vstúp'} ▶</button>`;
   const hero=`<div class="hero${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="badge2">${all?'Hrad je tvoj!':'Poschodie '+(cur+1)+' / '+N}</div>
    <div class="glass"><div class="lv"><small>${all?'Celý hrad je otvorený':'Teraz si tu'}</small><b>${FL[cur].n}</b><div class="kslots">${rsC.map((_,k)=>`<span class="${k<keys?'on':''}">${emo('🗝️')}</span>`).join('')}</div></div>${act}</div></div>`;
   const floors=FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),keysF=floorKeys(f),last=f===N-1,exp=f===cur&&!all||f===flOpen,rw=rewardOf(f);
