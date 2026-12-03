@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="29">
+<meta name="ff2-version" content="30">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#1f1710;--card:#2c2218;--ink:#f5e9da;--mut:#b9a48c;--acc:#f59a3b;--accd:#c96d10;--okbg:#1e3a1b;--badbg:#4a1d1f;--line:#45362a;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;-webkit-user-select:none;user-select:none}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
 #app{max-width:560px;margin:0 auto;padding:16px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
@@ -369,12 +370,12 @@ function show(){
   if(q.k==='en2sk'){body=`<div class="q">Ako sa povie po slovensky?</div><div class="word">${w[0]}</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(1);ans=w[1]}
   if(q.k==='sk2en'){body=`<div class="q">Ako sa povie po anglicky?</div><div class="word">${w[1]}</div><div class="big" style="font-size:56px">${w[2]||''}</div>`;opts=pick(0);ans=w[0]}
   if(q.k==='listen'){body=`<div class="q">Počúvaj a vyber slovo</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(0);ans=w[0];setTimeout(()=>speak(w[0]),300)}
-  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big">${w[2]||''}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
+  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${w[2]||''}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
   <div id="fb"></div><button class="btn" id="go" ${opts?'disabled':''} onclick="check()">Skontrolovať</button>`;
-  if(!opts){const e=$('#ti');e.focus();e.addEventListener('keydown',k=>{if(k.key==='Enter')check()})}
+  if(!opts){const e=$('#ti');e.addEventListener('keydown',k=>{if(k.key==='Enter')check()});setTimeout(()=>{try{e.focus({preventScroll:true})}catch(x){}},300)}
 }
 
 function choose(b){if(L.locked)return;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');L.sel=b.textContent;$('#go').disabled=false}

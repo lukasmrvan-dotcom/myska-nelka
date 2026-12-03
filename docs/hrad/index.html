@@ -10,7 +10,8 @@
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#1f1710;--card:#2c2218;--ink:#f5e9da;--mut:#b9a48c;--acc:#f59a3b;--accd:#c96d10;--okbg:#1e3a1b;--badbg:#4a1d1f;--line:#45362a;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;-webkit-user-select:none;user-select:none}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
 #app{max-width:560px;margin:0 auto;padding:16px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
@@ -125,7 +126,12 @@ select.in{width:100%;font-size:17px;text-align:left;padding:10px 12px}
 .edit{position:absolute;top:6px;right:6px;background:var(--card);border:2px solid var(--line);border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer;padding:0}
 label.btn{cursor:pointer}
 .wlist{display:grid;gap:8px;margin-top:12px}
-.wrow{display:grid;grid-template-columns:28px 1fr 1fr 32px;gap:6px;align-items:center}
+.wrow{display:grid;grid-template-columns:28px 1fr 1fr auto 32px;gap:6px;align-items:center}
+.in.sug{background:var(--okbg);border-color:var(--ok);font-style:italic}
+.wrow.bad .in{border-color:var(--bad)}
+.gsug{grid-column:1/-1;margin:-2px 0 6px 34px;font-size:13px;font-weight:700;color:var(--bad);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gsug img{width:18px;height:18px}
+.gsug button{border:2px solid var(--ok);background:var(--okbg);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-weight:800;cursor:pointer}
+.wok{border:0;border-radius:10px;background:var(--ok);color:#fff;font-weight:900;font-size:16px;padding:8px 9px;cursor:pointer;box-shadow:0 3px 0 #3f8f32}.wok[hidden]{display:none}
 .wrow .em{font-size:22px;text-align:center}
 input.in.sm{font-size:16px;padding:9px 8px;margin:0;text-align:left;min-width:0}
 /* ---- 3D characters ---- */
@@ -153,6 +159,28 @@ img.e3.pic.sm{width:80px;height:80px}
 .hero{position:relative;height:330px;border-radius:28px;overflow:hidden;margin:2px 0 6px;background:radial-gradient(90% 70% at 70% 10%,#5b3fb8,#2a1d63 55%,#150f35);box-shadow:0 16px 36px #2a1d6355,inset 0 1px 0 #ffffff30}
 .hero canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
 .hero .glass,.hero .badge2{z-index:2}
+/* ---- games row + Pexeso + Balóniky ---- */
+.games{margin:12px 0 2px;border-radius:22px;padding:10px 12px 12px;background:linear-gradient(160deg,#5fd38a,#2f9e55);box-shadow:0 6px 0 #237a40,0 12px 20px #2f9e5544,inset 0 2px 0 #ffffff55;color:#fff}
+.games .gh{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px}.games .gh b{font-size:18px}.games .gh small{font-weight:700;font-size:13px}
+.gl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gb{border:0;border-radius:16px;padding:8px 4px;font:inherit;color:var(--ink);background:#ffffffee;box-shadow:0 4px 0 #237a40;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.gb img{width:44px;height:44px;filter:drop-shadow(0 4px 3px #0003)}.gb b{font-size:14px}.gb.off{opacity:.55}
+.gpick{display:grid;gap:12px;margin-top:10px}.gb.big{flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 16px;box-shadow:0 5px 0 var(--line);background:var(--card)}.gb.big img{width:60px;height:60px}.gb.big b{font-size:20px}
+.memo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;perspective:800px}
+.mc{position:relative;height:104px;border:0;padding:0;background:none;cursor:pointer;transform-style:preserve-3d;transition:transform .45s}
+.mc.up{transform:rotateY(180deg)}
+.mc .back,.mc .front{position:absolute;inset:0;border-radius:16px;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.mc .back{background:linear-gradient(160deg,#a58cff,#6b4bd8);box-shadow:0 5px 0 #4b3aa8,inset 0 2px 0 #ffffff55}.mc .back img{width:46px;height:46px;opacity:.9}
+.mc .front{transform:rotateY(180deg);background:var(--card);box-shadow:0 5px 0 var(--line)}.mc .front img{width:66px;height:66px}.mc .front b{font-size:20px;color:var(--ink);padding:4px;overflow-wrap:anywhere}
+.mc.ok .front{box-shadow:0 0 0 3px #4fbf61,0 5px 0 #2f8f45;background:var(--okbg)}
+.sky{position:relative;height:min(62vh,520px);border-radius:22px;overflow:hidden;background:linear-gradient(#8fd3ff,#d9f1ff 70%,#bfe9a8);box-shadow:inset 0 -10px 0 #8fd07a}
+.bal{position:absolute;left:0;top:0;width:92px;height:150px;border:0;padding:0;background:none;cursor:pointer}
+.bal::before{content:"";position:absolute;left:0;top:0;width:92px;height:110px;border-radius:50% 50% 48% 48%/55% 55% 45% 45%;background:radial-gradient(circle at 32% 28%,#ffffffb0 0 8%,transparent 9%),var(--c);box-shadow:inset -10px -12px 0 #00000026,inset 6px 6px 14px #ffffff40}
+.bal::after{content:"";position:absolute;left:45px;top:108px;width:2px;height:42px;background:#6b5a4a}
+.bal .bp{position:absolute;left:14px;top:18px;width:64px;height:64px;display:grid;place-items:center;font-size:40px}.bal .bp img{width:62px;height:62px;filter:drop-shadow(0 3px 2px #0003)}
+.bal.pop::before,.bal.pop .bp{animation:popb .4s ease-out forwards}.bal.pop::after{display:none}@keyframes popb{60%{transform:scale(1.4);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+.bal.no{animation:wob .4s}@keyframes wob{25%{margin-left:-8px}75%{margin-left:8px}}
+.bal.hint::before{box-shadow:0 0 0 4px #ffe48a,0 0 26px #ffd34d}
 /* ---- mini-game Hadík ---- */
 .game{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 2px;border:0;border-radius:22px;padding:10px 12px;font:inherit;color:#fff;cursor:pointer;text-align:left;
  background:linear-gradient(160deg,#5fd38a,#2f9e55);box-shadow:0 6px 0 #237a40,0 12px 20px #2f9e5544,inset 0 2px 0 #ffffff55}
@@ -166,9 +194,9 @@ img.e3.pic.sm{width:80px;height:80px}
 .sn-over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none}
 .sn-over>div{pointer-events:auto;background:#ffffffe8;border-radius:18px;padding:12px 16px;font-weight:800;color:#3b2a1a;box-shadow:0 8px 20px #0003;max-width:90%}
 .sn-over .sn-end{width:92%}
-.sn-pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center;margin-top:14px}
+.sn-pad{display:grid;grid-template-columns:repeat(3,78px);grid-template-rows:repeat(2,66px);gap:8px;touch-action:none;user-select:none;-webkit-user-select:none;justify-content:center;margin-top:14px}
 .sn-pad button{border:0;border-radius:16px;font-size:24px;color:#fff;background:linear-gradient(180deg,#7cc8ff,#3d8ef0);box-shadow:0 5px 0 #2766b8;cursor:pointer}
-.sn-pad button:active{transform:translateY(3px);box-shadow:0 2px 0 #2766b8}
+.sn-pad button{touch-action:none}.sn-pad button:active,.sn-pad button.on{transform:translateY(3px);box-shadow:0 2px 0 #2766b8}.sn-wrap{touch-action:none}
 .sn-pad button:nth-child(1){grid-column:2;grid-row:1}.sn-pad button:nth-child(2){grid-column:1;grid-row:2}.sn-pad button:nth-child(3){grid-column:3;grid-row:2}.sn-pad button:nth-child(4){grid-column:2;grid-row:2}
 /* ---- "Slovíčka zo školy" one-line card at the top ---- */
 .school{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;border:0;border-radius:16px;padding:7px 8px 7px 10px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;
@@ -403,7 +431,7 @@ function syncVoice(){if(!NB||!NB.setVoice||!NB.voices||!ttsReadyNow())return;con
 // Content updates (Android app): apply when the child is on the home screen
 let pendingUpdate=false;
 function appUpdateReady(){pendingUpdate=true;if(!L&&!setOpen&&!petOpen)NB.applyUpdate()}
-function appBack(){if(introOn){introDone();return true}{const g=document.getElementById('pgate');if(g){g.remove();return true}}if(SN){snakeQuit();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
+function appBack(){if(introOn){introDone();return true}if(BAL||MEMO){BAL&&(BAL.over=true);BAL=null;MEMO=null;home();return true}{const g=document.getElementById('pgate');if(g){g.remove();return true}}if(SN){snakeQuit();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
 let setOpen=false;
 // ---- Sound effects (synthesized, no files) ----
 let AC=null,MIX=null,ECHO=null;
@@ -512,7 +540,7 @@ const hasKey=i=>(S.stars[lk(i)]||0)>0;
 const floorKeys=f=>roomsOf(f).filter(hasKey).length;
 const doorReady=f=>f===opened()&&f<nFloors()&&roomsOf(f).length>0&&floorKeys(f)===roomsOf(f).length;
 // reward behind the door of floor f: the 5 wearables, the star cape on the top floor, hearts + a game on extra floors
-function rewardOf(f){const n=nFloors();if(f===n-1)return ITEMS[5];if(f<5)return ITEMS[f];return{id:'',n:'30 srdiečok a hra Hadík',e:'💖',bonus:1}}
+function rewardOf(f){const n=nFloors();if(f===n-1)return ITEMS[5];if(f<5)return ITEMS[f];return{id:'',n:'30 srdiečok a hra navyše',e:'💖',bonus:1}}
 const myItems=()=>{if(!Array.isArray(S.items))S.items=ITEMS.slice(0,Math.min(S.open|0,6)).map(x=>x.id);return ITEMS.filter(x=>S.items.includes(x.id))};
 let flOpen=-1; // a finished floor the child unfolded to replay its rooms
 const DOOR_SVG='<svg viewBox="0 0 54 62" aria-hidden="true"><path d="M4 62 V26 a23 23 0 0 1 46 0 V62Z" fill="#6b4bd8"/><path d="M9 62 V27 a18 18 0 0 1 36 0 V62Z" fill="#7a4a26"/><path d="M27 9 V62" stroke="#3f2613" stroke-width="2"/><rect x="20" y="30" width="14" height="12" rx="3" fill="#ffd34d"/><path d="M23 30 v-4 a4 4 0 0 1 8 0 v4" stroke="#ffd34d" stroke-width="2.4" fill="none"/></svg>';
@@ -535,7 +563,7 @@ function castleHtml(){
       body+='</div>'}
     return `<div class="flr${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl${f}">${head}${body}</div>`}).join('');
   const have=myItems();
-  return `${hero}${snakeCard()}<h3 class="sec">Poschodia hradu <small>${op} / ${N} dverí otvorených</small></h3>${floors}
+  return `${hero}${gamesCard()}<h3 class="sec">Poschodia hradu <small>${op} / ${N} dverí otvorených</small></h3>${floors}
    ${have.length?`<h3 class="sec">Šatník <small>čo si oblečieš</small></h3><div class="wardrobe2">${have.map(it=>`<button class="${S.wear===it.id?'on':''}" title="${it.n}" onclick="wearItem('${it.id}')">${emo(it.e)}</button>`).join('')}</div>`:''}`}
 // the live 3D castle on a floating island; windows glow on the floors already reached; the child waits at the gate
 function buildCastle(sc,cam){{cam.position.set(20,10,26);cam.lookAt(-1,2.4,0);sc.fog=new THREE.Fog(0x2a1d63,26,52);
@@ -583,7 +611,7 @@ function openDoor(f){
   if(it.id){S.wear=it.id;myItems();if(!S.items.includes(it.id))S.items.push(it.id)}else{S.xp+=30;S.tix=Math.min(TIX_MAX,(S.tix|0)+1)}
   save();
   const last=f===nFloors()-1,txt=`<h1>${last?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
-   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.bonus?'30 srdiečok a hru Hadík':it.n}.${!last?' Hore ťa čaká '+FLOORS_()[f+1].n+'.':' Si pánom celého hradu!'}</p>
+   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.bonus?'30 srdiečok a hru navyše':it.n}.${!last?' Hore ťa čaká '+FLOORS_()[f+1].n+'.':' Si pánom celého hradu!'}</p>
    <button class="btn ok" onclick="ceremonyDone()">Ďalej ▶</button>`;
   const d=document.createElement('div');d.id='ceremony';
   if(!G3||G3LOST){ // no 3D: the 2D door
@@ -751,12 +779,12 @@ function show(){
   if(q.k==='en2sk'){body=`<div class="q">Ako sa povie po slovensky?</div><div class="word">${w[0]}</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(1);ans=w[1]}
   if(q.k==='sk2en'){body=`<div class="q">Ako sa povie po anglicky?</div><div class="word">${w[1]}</div><div class="big" style="font-size:56px">${emo(w[2]||'','pic sm')}</div>`;opts=pick(0);ans=w[0]}
   if(q.k==='listen'){body=`<div class="q">Počúvaj a vyber slovo</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(0);ans=w[0];setTimeout(()=>speak(w[0]),300)}
-  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big">${emo(w[2]||'','pic')}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
+  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic')}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
   <div id="fb"></div><button class="btn" id="go" ${opts?'disabled':''} onclick="check()">Skontrolovať</button>`;
-  if(!opts){const e=$('#ti');e.focus();e.addEventListener('keydown',k=>{if(k.key==='Enter')check()})}
+  if(!opts){const e=$('#ti');e.addEventListener('keydown',k=>{if(k.key==='Enter')check()});setTimeout(()=>{try{e.focus({preventScroll:true})}catch(x){}},300)}
 }
 
 function choose(b){if(L.locked)return;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');L.sel=b.textContent;$('#go').disabled=false}
@@ -793,7 +821,7 @@ function end(win){
     const nx=nextLesson(i),cDelay=650+st*420+200;
     // castle: the first pass of a room gives its key; the third key of a floor sends the child to the door
     const newKey=floorOf(i)>=0&&prev===0,doorNow=floorOf(i)>=0&&doorReady(floorOf(i));
-    const badges=(newKey?'<span class="badge">🗝️ Nový kľúčik!</span>':'')+(S.tix>tixWas?'<span class="badge">🐍 +1 hra Hadík</span>':'')+(L.miss===0?'<span class="badge">💯 Bez jedinej chyby</span>':'')+(st>prev&&prev>0?'<span class="badge">🏅 Nový rekord</span>':'')+(newDay&&S.streak>1?`<span class="badge">🔥 Séria ${S.streak} dní</span>`:'');
+    const badges=(newKey?'<span class="badge">🗝️ Nový kľúčik!</span>':'')+(S.tix>tixWas?'<span class="badge">🎮 +1 hra</span>':'')+(L.miss===0?'<span class="badge">💯 Bez jedinej chyby</span>':'')+(st>prev&&prev>0?'<span class="badge">🏅 Nový rekord</span>':'')+(newDay&&S.streak>1?`<span class="badge">🔥 Séria ${S.streak} dní</span>`:'');
     app.innerHTML=`<div class="res"><div class="big trophy">🏆</div><h1>${title}</h1>
     <div class="stars-row">${[0,1,2].map(k=>`<span id="st${k}"${k<st?'':' class="off"'}>⭐</span>`).join('')}</div>
     <p class="xp">+<span id="xpn">0</span> <span id="xpw">srdiečok</span> ${HEART}</p><div>${badges}</div><p class="note" style="margin-top:6px">Chýb: ${L.miss}</p>
@@ -802,7 +830,7 @@ function end(win){
       :nx===nextInRoute(i)?coach('Ideme na ďalšiu lekciu? 🚀','Čaká nás: '+LS()[nx].i+' '+LS()[nx].n,cDelay)
       :coach('Zopakujeme si ešte jednu? 📚','Tu ti chýbajú hviezdičky: '+LS()[nx].i+' '+LS()[nx].n,cDelay)}
     ${doorNow?`<button class="btn ok next" onclick="home()">🚪 Ísť k dverám ▶</button>`:nx>=0?`<button class="btn ok next" onclick="start(${nx})">${nx===nextInRoute(i)?'Áno, ďalšia lekcia ▶':'Áno, zopakovať ▶'}</button>`:''}
-    ${S.tix?`<button class="btn" style="background:linear-gradient(160deg,#5fd38a,#2f9e55);border-bottom-color:#237a40" onclick="snakeStart()">🐍 Zahrať si Hadíka (máš ${S.tix})</button>`:''}
+    ${S.tix?`<button class="btn" style="background:linear-gradient(160deg,#5fd38a,#2f9e55);border-bottom-color:#237a40" onclick="gamesPick()">🎮 Zahrať si hru (máš ${S.tix})</button>`:''}
     <button class="btn" onclick="start(${i})">Skúsiť znova</button><button class="btn" onclick="home()">Späť do hradu</button></div>`;
     SFX.win();burst(st===3?110:st===2?80:50);
     for(let k=0;k<st;k++)setTimeout(()=>{const e=document.getElementById('st'+k);if(e){e.className='on';SFX.star(k)}},650+k*420);
@@ -1057,10 +1085,12 @@ function ownEditor(lesson,editId){
 function roomy(){return (S.custom||[]).filter(c=>c.w.length<12)}
 function renderEditor(){
   const isNew=!PH.id,full=(S.custom||[]).length>=OWN_MAX,target=isNew&&PH.place.startsWith('add:')?(S.custom||[]).find(c=>c.id===PH.place.slice(4)):null;
-  const rows=PH.words.map((w,k)=>`<div class="wrow"><span class="em">${w.emoji?emo(w.emoji):'·'}</span>
-    <input class="in sm" value="${escH(w.en)}" placeholder="anglicky" oninput="PH.words[${k}].en=this.value">
-    <input class="in sm" value="${escH(w.sk)}" placeholder="slovensky" oninput="PH.words[${k}].sk=this.value">
-    <button class="x" onclick="PH.words.splice(${k},1);renderEditor()" aria-label="Zmazať">✕</button></div>`).join('');
+  const rows=PH.words.map((w,k)=>`<div class="wrow${w.bad?' bad':''}" id="wr${k}"><span class="em" id="we${k}">${w.emoji?emo(w.emoji):'·'}</span>
+    <input class="in sm${w.sug==='en'?' sug':''}" id="w${k}en" value="${escH(w.en)}" placeholder="anglicky" oninput="wIn(${k},'en',this.value)">
+    <input class="in sm${w.sug==='sk'?' sug':''}" id="w${k}sk" value="${escH(w.sk)}" placeholder="slovensky" oninput="wIn(${k},'sk',this.value)">
+    <button class="wok" id="wc${k}" ${w.sug?'':'hidden'} onclick="wOk(${k})" aria-label="Potvrdiť preklad">✓</button>
+    <button class="x" onclick="PH.words.splice(${k},1);renderEditor()" aria-label="Zmazať">✕</button></div>
+    ${w.bad?`<div class="gsug" id="wg${k}">${emo('⚠️')} Google prekladá inak. Oprav alebo použi:${w.bad.sk&&nrm(w.bad.sk)!==nrm(w.sk)?`<button onclick="wUseG(${k},'sk')">🇸🇰 ${escH(w.bad.sk)}</button>`:''}${w.bad.en&&nrm(w.bad.en)!==nrm(w.en)?`<button onclick="wUseG(${k},'en')">🇬🇧 ${escH(w.bad.en)}</button>`:''}</div>`:''}`).join('');
   const pl=(v,ic,b,sm)=>`<button class="pl${PH.place===v?' on':''}" onclick="PH.place='${v}';renderEditor()"><span>${emo(ic)}</span><span><b>${b}</b><small>${sm}</small></span></button>`;
   const place=isNew?`<div class="q eh">Kam s novými slovíčkami?</div><div class="place two">${pl('now','🏰','Hneď do hry','izba na tvojom poschodí')}${pl('lib','📚','Do knižnice','mimo hradu')}</div>
     ${full?`<p class="note" style="color:var(--bad);margin:6px 0 0">Knižnica je plná (${OWN_MAX} kníh): staršiu knihu najprv zmaž.</p>`:''}`:'';
@@ -1070,13 +1100,66 @@ function renderEditor(){
     ${PH.icons.length>1?`<div class="q eh">Ikonka</div><div class="icons">${PH.icons.map((e,k)=>`<button class="icb${e===PH.icon?' on':''}" onclick="PH.icon=PH.icons[${k}];renderEditor()">${emo(e)}</button>`).join('')}</div>`:''}`;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">${isNew?'Nová kniha':'Upraviť knihu'}</h1></div>
   ${head}${place}
-  <div class="q eh">Slovíčka <small>(skontroluj a oprav; nad 12 sa kniha rozdelí)</small></div>
+  <div class="q eh">Slovíčka <small>(napíš jedno, preklad sa doplní sám; potvrď ho ✓)</small></div>
   <div class="wlist">${rows}</div>
   <button class="btn" style="background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:5px" onclick="PH.words.push({en:'',sk:'',emoji:''});renderEditor()">➕ Pridať slovíčko</button>
   <button class="btn ok next" onclick="ownSave()">💾 ${target?'Pridať do knihy':'Uložiť knihu'} (${PH.words.length} ${PH.words.length===1?'slovíčko':PH.words.length<5?'slovíčka':'slovíčok'})</button>
   ${PH.id?'<button class="btn bad" id="pdel" onclick="ownDelete(this)">🗑️ Zmazať knihu</button>':''}
   <p class="note" id="pmsg"></p>`}
-function ownSave(){
+// Google Translate through the owner's script (v6+, action=translate, approved devices); null when not available
+// (an old script answers with a web page, so a short wait and then 5 minutes without asking again)
+let GTR_OFF=0;
+async function gTr(lines,from){if(!AUTH_API||Date.now()<GTR_OFF)return null;
+  try{const j=await jsonp(AUTH_API+'?action=translate&id='+devId()+'&from='+from+'&q='+encodeURIComponent(lines.join('\n'))+'&t='+Date.now(),6000);
+    if(j&&j.status==='ok'&&Array.isArray(j.out)&&j.out.length===lines.length)return j.out}catch(e){}
+  GTR_OFF=Date.now()+300000;return null}
+const fixCase=(src,out)=>src.trim()===src.trim().toLowerCase()?out.toLowerCase():out;
+const nrm=x=>String(x||'').toLowerCase().replace(/[.!?;:]/g,'').replace(/^(the|a|an|to) /,'').replace(/\s+/g,' ').trim();
+// is the pair right? Google's EN->SK gives the Slovak word, or SK->EN gives the English one (so synonyms pass too)
+const pairOk=(en,sk,g1,g2)=>{const a=nrm(sk),b=nrm(en),alt=x=>nrm(x).split(/\s*[,/]\s*/);return alt(g1).includes(a)||alt(g2).includes(b)||nrm(g1)===a||nrm(g2)===b};
+// ---- automatic translation of a typed word (EN <-> SK): first from the words the app knows (with their picture),
+// else the free MyMemory service; the suggestion stays marked (green) until confirmed with ✓ or edited ----
+const TRT={};let TRTIMER={};
+function knownWord(text,from){const t=text.trim().toLowerCase();if(!t)return null;
+  for(const l of LS())for(const w of l.w){const a=from==='en'?w[0]:w[1];if(a&&a.toLowerCase()===t)return{to:from==='en'?w[1]:w[0],emoji:w[2]||''}}return null}
+async function translate(text,from){const to=from==='en'?'sk':'en',k=from+'|'+text.trim().toLowerCase();if(TRT[k])return TRT[k];
+  const kw=knownWord(text,from);if(kw)return TRT[k]=kw;
+  const g=await gTr([text.trim()],from);if(g&&g[0])return TRT[k]={to:fixCase(text,cleanTxt(g[0])),emoji:''};
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);
+  try{const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.trim())+'&langpair='+from+'|'+to,{signal:ctl.signal});const j=await r.json();
+    let out=cleanTxt(j&&j.responseData&&j.responseData.translatedText||'').replace(/[.!?]+$/,'');
+    if(!out||/MYMEMORY|QUERY LENGTH|INVALID/i.test(out))return null;
+    if(text.trim()===text.trim().toLowerCase())out=out.toLowerCase();return TRT[k]={to:out,emoji:''}}catch(e){return null}finally{clearTimeout(tm)}}
+function wIn(k,f,v){const w=PH.words[k];if(!w)return;w[f]=v;const o=f==='en'?'sk':'en';if(w.bad){w.bad=null;const g=$('#wg'+k);if(g)g.remove();const r=$('#wr'+k);if(r)r.classList.remove('bad')}
+  if(w.sug===f){w.sug=null;wMark(k)}
+  // translate when the other field is empty or still only a suggestion
+  if(!w[o]||w.sug===o){clearTimeout(TRTIMER[k]);const oi=$('#w'+k+o);
+    if(!v.trim()){if(w.sug===o){w[o]='';w.sug=null;if(oi)oi.value='';wMark(k)}return}
+    if(oi&&!w[o])oi.placeholder='prekladám…';
+    TRTIMER[k]=setTimeout(async()=>{const r=await translate(v,f);if(!PH||PH.words[k]!==w||w[f]!==v)return;
+      if(oi)oi.placeholder=o==='en'?'anglicky':'slovensky';if(!r||!r.to)return;
+      w[o]=r.to;w.sug=o;if(oi)oi.value=r.to;if(r.emoji&&!w.emoji){w.emoji=r.emoji;const e=$('#we'+k);if(e)e.innerHTML=emo(r.emoji)}wMark(k)},650)}}
+function wMark(k){const w=PH.words[k];['en','sk'].forEach(f=>{const i=$('#w'+k+f);if(i)i.classList.toggle('sug',w.sug===f)});const c=$('#wc'+k);if(c)c.hidden=!w.sug}
+function wUseG(k,f){const w=PH.words[k];if(!w||!w.bad)return;w[f]=fixCase(w[f]||w.bad[f],w.bad[f]);w.bad=null;w.sug=null;SFX.ok();renderEditor()}
+function wOk(k){const w=PH.words[k];if(!w)return;w.sug=null;wMark(k);SFX.ok()}
+let CHECKING=false;
+async function ownSave(){
+  if(CHECKING)return;
+  if(PH.words.some(w=>w.sug&&w.en&&w.sk)){$('#pmsg').textContent='Potvrď preklady zelenými tlačidlami ✓ alebo ich oprav.';const k=PH.words.findIndex(w=>w.sug);const r=$('#wr'+k);if(r)r.scrollIntoView({block:'center'});return}
+  // owner: no wrong translation may get in - every pair is checked with Google Translate (words the app knows pass)
+  const todo=PH.words.map((w,k)=>({w,k})).filter(({w})=>cleanTxt(w.en)&&cleanTxt(w.sk)&&!w.gok&&!(knownWord(w.en,'en')&&nrm(knownWord(w.en,'en').to)===nrm(w.sk)));
+  if(todo.length){CHECKING=true;const m=$('#pmsg');m.textContent='🔎 Overujem preklady v Google Prekladači…';
+    const ens=todo.map(x=>cleanTxt(x.w.en)),sks=todo.map(x=>cleanTxt(x.w.sk));
+    let g1=await gTr(ens,'en'),g2=g1?await gTr(sks,'sk'):null;
+    if(!g1){g1=[];g2=[];for(const t of todo){const r=await translate(t.w.en,'en'),q=await translate(t.w.sk,'sk');g1.push(r&&r.to||'');g2.push(q&&q.to||'')}}
+    CHECKING=false;if(!PH)return;
+    const unchecked=todo.filter((t,j)=>!g1[j]&&!g2[j]);
+    if(unchecked.length===todo.length){m.textContent='Preklady sa nepodarilo overiť (chýba internet?). Skús to o chvíľu znova.';return}
+    let bad=0;todo.forEach((t,j)=>{if(!g1[j]&&!g2[j])return;if(pairOk(t.w.en,t.w.sk,g1[j],g2[j]))t.w.gok=1;else{t.w.bad={sk:cleanTxt(g1[j]),en:cleanTxt(g2[j])};bad++}});
+    if(bad||unchecked.length){renderEditor();$('#pmsg').textContent=bad?`Google prekladá ${bad===1?'1 slovíčko':bad+' slovíčka'} inak – oprav ich alebo použi návrh.`:'Niektoré preklady sa nepodarilo overiť. Skús Uložiť znova.';
+      const k=PH.words.findIndex(w=>w.bad);const r=$('#wr'+(k<0?0:k));if(r)r.scrollIntoView({block:'center'});return}}
+  ownSaveNow()}
+function ownSaveNow(){
   const words=PH.words.map(w=>({en:cleanTxt(w.en),sk:cleanTxt(w.sk),emoji:cleanEmoji(w.emoji)})).filter(w=>w.en&&w.sk);
   const seen=new Set(),uniq=words.filter(w=>{const k=w.en.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
   S.custom=S.custom||[];ensureRoute();
@@ -1381,22 +1464,25 @@ function snakeStart(){
   app.innerHTML=`<div class="top"><button class="x" onclick="snakeQuit()" aria-label="Koniec">✕</button><h1 style="flex:1">${emo('🐍')} Hadík</h1><span class="pill" id="snsc">⭐ 0 / ${SN_WIN}</span><span class="pill" id="snlv">🍀 3</span></div>
   <div class="sn-target"><button class="spk sm" onclick="snakeSay()" aria-label="Zopakovať slovo">🔊</button><div class="sn-tw"><small>Nájdi</small><b id="sntw"></b></div></div>
   <div class="sn-wrap"><canvas id="snc"></canvas><div class="sn-over" id="snov"></div></div>
-  <div class="sn-pad"><button onclick="snakeDir(0,-1)" aria-label="hore">▲</button><button onclick="snakeDir(-1,0)" aria-label="vľavo">◀</button><button onclick="snakeDir(1,0)" aria-label="vpravo">▶</button><button onclick="snakeDir(0,1)" aria-label="dole">▼</button></div>`;
+  <div class="sn-pad"><button data-d="0,-1" aria-label="hore">▲</button><button data-d="-1,0" aria-label="vľavo">◀</button><button data-d="1,0" aria-label="vpravo">▶</button><button data-d="0,1" aria-label="dole">▼</button></div>`;
   const cv=$('#snc'),cols=9,rows=11,w=Math.min(app.clientWidth-32,420),cell=Math.floor(w/cols),dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=cols*cell*dpr;cv.height=rows*cell*dpr;cv.style.width=cols*cell+'px';cv.style.height=rows*cell+'px';
   const imgs={};const pool=snakePool();pool.forEach(x=>{const im=new Image();im.src='e3/'+E3[x[2]]+'.webp';imgs[x[0]]=im});
-  SN={cv,ctx:cv.getContext('2d'),cols,rows,cell,dpr,imgs,pool,snake:[{x:4,y:6},{x:4,y:7},{x:4,y:8}],prev:null,dir:{x:0,y:-1},next:null,
-    items:[],target:null,score:0,lives:3,run:false,over:false,speed:330,last:0,since:0,used:[]};
+  SN={cv,ctx:cv.getContext('2d'),cols,rows,cell,dpr,imgs,pool,snake:[{x:4,y:6},{x:4,y:7},{x:4,y:8}],prev:null,dir:{x:0,y:-1},q:[],
+    items:[],target:null,score:0,lives:3,run:false,over:false,speed:460,last:0,since:0,used:[]};
   SN.prev=SN.snake.map(p=>({...p}));snakeRound();
   $('#snov').innerHTML=`<div>Ťukni na šípku alebo potiahni prstom<br>a hadík sa rozbehne!</div>`;
-  let tx=0,ty=0;cv.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
-  cv.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
-    if(Math.abs(dx)>Math.abs(dy))snakeDir(dx>0?1:-1,0);else snakeDir(0,dy>0?1:-1)},{passive:true});
+  // owner: the phone reacted late - arrows turn on touch (pointerdown, not click) and a swipe turns while the finger moves
+  document.querySelectorAll('.sn-pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const [x,y]=b.dataset.d.split(',').map(Number);
+    snakeDir(x,y);b.classList.add('on');setTimeout(()=>b.classList.remove('on'),120)}));
+  let tx=0,ty=0;const zone=$('.sn-wrap');zone.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
+  zone.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+    if(Math.abs(dx)>Math.abs(dy))snakeDir(dx>0?1:-1,0);else snakeDir(0,dy>0?1:-1);tx=t.clientX;ty=t.clientY},{passive:false});
   requestAnimationFrame(snakeDraw);
 }
 const snakeKeys=e=>{if(!SN||SN.over)return;const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(k){e.preventDefault();snakeDir(k[0],k[1])}};
 document.addEventListener('keydown',snakeKeys);
-function snakeDir(x,y){if(!SN||SN.over)return;const d=SN.next||SN.dir;if(d.x===-x&&d.y===-y&&SN.snake.length>1)return;SN.next={x,y};
+function snakeDir(x,y){if(!SN||SN.over)return;const d=SN.q.length?SN.q[SN.q.length-1]:SN.dir;if((d.x===x&&d.y===y)||(d.x===-x&&d.y===-y&&SN.snake.length>1))return;if(SN.q.length<2)SN.q.push({x,y});
   if(!SN.run){SN.run=true;SN.last=performance.now();SN.since=performance.now();$('#snov').innerHTML='';snakeSay()}}
 function snakeFree(){const S2=SN,taken=new Set(S2.snake.map(p=>p.x+','+p.y).concat(S2.items.map(p=>p.x+','+p.y)));
   // keep new pictures away from the head
@@ -1408,14 +1494,14 @@ function snakeRound(){const p=SN.pool;let opts=sh(p.filter(w=>w!==SN.target&&!SN
   [SN.target].concat(wrong).forEach(w=>{const c=snakeFree();SN.items.push({x:c.x,y:c.y,w})});
   SN.since=performance.now();const tw=$('#sntw');if(tw)tw.textContent=SN.target[0];if(SN.run)setTimeout(snakeSay,250)}
 function snakeSay(){if(SN&&SN.target)speak(SN.target[0])}
-function snakeStep(){const s=SN;if(s.next){s.dir=s.next;s.next=null}
+function snakeStep(){const s=SN;if(s.q.length)s.dir=s.q.shift();
   s.prev=s.snake.map(p=>({...p}));const h=s.snake[0],nh={x:(h.x+s.dir.x+s.cols)%s.cols,y:(h.y+s.dir.y+s.rows)%s.rows};
   if(s.snake.slice(0,-1).some(p=>p.x===nh.x&&p.y===nh.y))return snakeEnd(false,'Hadík sa zamotal sám do seba.');
   s.snake.unshift(nh);s.prev.unshift({...h});
   const hit=s.items.findIndex(it=>it.x===nh.x&&it.y===nh.y);
   if(hit<0){s.snake.pop();return}
   const it=s.items[hit];
-  if(it.w===s.target){s.score++;SFX.ok();speak(it.w[0]);s.speed=Math.max(210,s.speed-10);$('#snsc').textContent=`⭐ ${s.score} / ${SN_WIN}`;
+  if(it.w===s.target){s.score++;SFX.ok();speak(it.w[0]);s.speed=Math.max(340,s.speed-8);$('#snsc').textContent=`⭐ ${s.score} / ${SN_WIN}`;
     if(s.score>=SN_WIN)return snakeEnd(true);snakeRound()}
   else{s.snake.pop();if(s.snake.length>3){s.snake.pop();s.prev.pop()}s.lives--;SFX.bad();$('#snlv').textContent=`🍀 ${s.lives}`;
     speak(it.w[0]);s.items.splice(hit,1);const c=snakeFree();s.items.push({x:c.x,y:c.y,w:it.w});
@@ -1436,7 +1522,7 @@ function snakeDraw(now){const s=SN;if(!s||!document.body.contains(s.cv))return;
   for(let i=pos.length-1;i>=0;i--){const p=pos[i],r=k*(i===0?.5:.43-Math.min(.12,i*.012)),cx=(p.x+.5)*k,cy=(p.y+.5)*k;
     const g=c.createRadialGradient(cx-r*.35,cy-r*.35,r*.2,cx,cy,r);g.addColorStop(0,i===0?'#7be08f':'#6fd685');g.addColorStop(1,i%2?'#2f9e55':'#38a95e');
     c.fillStyle=g;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
-    if(i===0){const d=s.next||s.dir,ex=d.y?r*.38:0,ey=d.x?r*.38:0,fx=d.x*r*.35,fy=d.y*r*.35;
+    if(i===0){const d=s.q[0]||s.dir,ex=d.y?r*.38:0,ey=d.x?r*.38:0,fx=d.x*r*.35,fy=d.y*r*.35;
       [[1],[-1]].forEach(([sg])=>{c.fillStyle='#fff';c.beginPath();c.arc(cx+fx+ex*sg,cy+fy+ey*sg,r*.26,0,7);c.fill();
         c.fillStyle='#1d1530';c.beginPath();c.arc(cx+fx*1.3+ex*sg,cy+fy*1.3+ey*sg,r*.13,0,7);c.fill()});
       c.fillStyle='#ff8fa8';c.beginPath();c.arc(cx-fx*.2+ey*.9,cy-fy*.2+ex*.9,r*.12,0,7);c.arc(cx-fx*.2-ey*.9,cy-fy*.2-ex*.9,r*.12,0,7);c.fill()}}
@@ -1444,7 +1530,7 @@ function snakeDraw(now){const s=SN;if(!s||!document.body.contains(s.cv))return;
 function snakeEnd(win,why){const s=SN;s.over=true;s.run=false;const gain=s.score*2;S.xp+=gain;save();
   if(win){SFX.win();burst(110)}else SFX.lose();
   $('#snov').innerHTML=`<div class="sn-end">${coach(win?`Výborne! Našiel si všetkých ${SN_WIN} slovíčok! 🎉`:`${why} 🐍`,`Nazbieral si ${s.score} ${s.score===1?'slovíčko':s.score>=2&&s.score<=4?'slovíčka':'slovíčok'} · +${gain} ${heartWord(gain)} ${HEART}`,200)}
-   ${(S.tix|0)>0?`<button class="btn ok" onclick="snakeStart()">Hrať znova (${S.tix}) ▶</button>`:''}<button class="btn" onclick="snakeQuit()">Späť do hradu</button></div>`;
+   ${(S.tix|0)>0?`<button class="btn ok" onclick="snakeStart()">Hrať znova (${S.tix}) ▶</button><button class="btn" onclick="snakeQuit();gamesPick()">Iná hra</button>`:''}<button class="btn" onclick="snakeQuit()">Späť do hradu</button></div>`;
   setTimeout(()=>speak(win?'Fantastic! You found them all!':'Good try!'),400)}
 function snakeQuit(){if(SN){SN.over=true;SN=null}home()}
 
@@ -1498,6 +1584,72 @@ function spellScreen(image){
       sg.attributes.position.needsUpdate=true;spm.size=.1+Math.sin(t*6)*.03;
       L3.forEach(l=>{const k=(t*.25+l.o)%1;l.s.position.set(.6+l.x*(.4+k),1.2+k*2.6,.3+k*.8);l.s.material.opacity=k<.15?k/.15:1-(k-.15)/.85;l.s.material.rotation=Math.sin(t+l.o*6)*.3})}});
 }
+
+// ---- Mini-games: Hadík, Pexeso, Balóniky. One shared ticket per lesson passed (S.tix, max TIX_MAX); the child picks
+// the game. Words come from rooms the child has passed and own books (snakePool). ----
+const GAMES=[{id:'snake',n:'Hadík',e:'🐍',go:'snakeStart'},{id:'memo',n:'Pexeso',e:'🃏',go:'memoStart'},{id:'ball',n:'Balóniky',e:'🎈',go:'balloonStart'}];
+function gamesCard(){const n=S.tix|0;
+  return `<div class="games"><div class="gh"><b>Hry</b><small>${n?`máš ${n} ${n===1?'hru':n<5?'hry':'hier'}`:'hru dostaneš za každú lekciu'}</small></div>
+   <div class="gl">${GAMES.map(g=>`<button class="gb${n?'':' off'}" onclick="gameGo('${g.go}')"><span>${emo(g.e)}</span><b>${g.n}</b></button>`).join('')}</div></div>`}
+function gameGo(fn){if((S.tix|0)<1){toast('Hru dostaneš za každú zvládnutú lekciu.');return}window[fn]()}
+function gamesPick(){stageStop();L=null;setOpen=true;
+  app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">Vyber si hru</h1><span class="pill">🎮 ${S.tix|0}</span></div>
+  <div class="gpick">${GAMES.map(g=>`<button class="gb big" onclick="gameGo('${g.go}')"><span>${emo(g.e)}</span><b>${g.n}</b></button>`).join('')}</div>`}
+function useTicket(){if((S.tix|0)<1){toast('Hru dostaneš za každú zvládnutú lekciu.');home();return false}S.tix=(S.tix|0)-1;save();stageStop();L=null;setOpen=true;return true}
+function gameEnd(el,win,score,gain,why,again){S.xp+=gain;save();if(win){SFX.win();burst(110)}else SFX.lose();
+  el.innerHTML=`<div class="sn-end">${coach(win?'Výborne! 🎉':why,`${score} ${score===1?'slovíčko':score>=2&&score<=4?'slovíčka':'slovíčok'} · +${gain} ${heartWord(gain)} ${HEART}`,200)}
+   ${(S.tix|0)>0?`<button class="btn ok" onclick="${again}()">Hrať znova (${S.tix}) ▶</button><button class="btn" onclick="gamesPick()">Iná hra</button>`:''}<button class="btn" onclick="home()">Späť do hradu</button></div>`;
+  setTimeout(()=>speak(win?'Fantastic!':'Good try!'),400)}
+
+// ---- Pexeso: 6 pairs, a 3D picture and its English word; turning a word card says it ----
+let MEMO=null;
+function memoStart(){if(!useTicket())return;
+  const pool=sh(snakePool()).slice(0,6),cards=sh(pool.flatMap((w,k)=>[{k,pic:1,w},{k,pic:0,w}]));
+  MEMO={cards,open:[],done:0,moves:0,lock:false,t0:Date.now()};
+  app.innerHTML=`<div class="top"><button class="x" onclick="MEMO=null;home()" aria-label="Koniec">✕</button><h1 style="flex:1">${emo('🃏')} Pexeso</h1><span class="pill" id="mmv">Ťahy: 0</span></div>
+  <p class="note" style="margin:0 0 10px">Nájdi dvojice: obrázok a jeho anglické slovo.</p>
+  <div class="memo">${cards.map((c,i)=>`<button class="mc" id="mc${i}" onclick="memoFlip(${i})"><span class="back">${emo('⭐')}</span><span class="front">${c.pic?emo(c.w[2]):`<b>${escH(c.w[0])}</b>`}</span></button>`).join('')}</div>
+  <div class="sn-over" id="mmov" style="position:fixed"></div>`}
+function memoFlip(i){const m=MEMO;if(!m||m.lock)return;const c=m.cards[i],el=$('#mc'+i);if(c.ok||m.open.includes(i))return;
+  el.classList.add('up');SFX.tick(3);if(!c.pic||m.open.length)speak(c.w[0]);m.open.push(i);
+  if(m.open.length<2)return;m.moves++;$('#mmv').textContent='Ťahy: '+m.moves;
+  const [a,b]=m.open.map(j=>m.cards[j]);
+  if(a.k===b.k){m.open.forEach(j=>{m.cards[j].ok=1;$('#mc'+j).classList.add('ok')});m.open=[];m.done++;SFX.ok();
+    if(m.done===6){const gain=12+Math.max(0,18-m.moves);setTimeout(()=>{const o=$('#mmov');o.style.pointerEvents='auto';gameEnd(o,true,6,gain,'',`memoStart`)},700)}}
+  else{m.lock=true;setTimeout(()=>{m.open.forEach(j=>$('#mc'+j).classList.remove('up'));m.open=[];m.lock=false},1000)}}
+
+// ---- Balóniky: Iskrík says a word, balloons with pictures float up, tap the right one (it pops) ----
+let BAL=null;
+const BAL_WIN=10,BAL_COL=['#ff6f91','#3d8ef0','#4fbf61','#ffb02e','#a78bfa','#ff5a5a','#2fc4b2'];
+function balloonStart(){if(!useTicket())return;
+  app.innerHTML=`<div class="top"><button class="x" onclick="balQuit()" aria-label="Koniec">✕</button><h1 style="flex:1">${emo('🎈')} Balóniky</h1><span class="pill" id="blsc">⭐ 0 / ${BAL_WIN}</span><span class="pill" id="bllv">🍀 3</span></div>
+  <div class="sn-target"><button class="spk sm" onclick="balSay()" aria-label="Zopakovať slovo">🔊</button><div class="sn-tw"><small>Prasni balónik</small><b id="bltw"></b></div></div>
+  <div class="sky" id="sky"><div class="sn-over" id="blov"></div></div>`;
+  const sky=$('#sky');BAL={sky,pool:snakePool(),items:[],score:0,lives:3,target:null,over:false,last:performance.now(),spawn:0,used:[]};
+  balRound();requestAnimationFrame(balLoop)}
+function balSay(){if(BAL&&BAL.target)speak(BAL.target[0])}
+function balRound(){const b=BAL;let opts=sh(b.pool.filter(w=>w!==b.target&&!b.used.includes(w[0])));if(!opts.length)opts=sh(b.pool.filter(w=>w!==b.target));
+  b.target=opts[0];b.used.push(b.target[0]);if(b.used.length>b.pool.length-2)b.used=[];$('#bltw').textContent=b.target[0];setTimeout(balSay,200);b.sinceT=performance.now()}
+function balSpawn(){const b=BAL,W=b.sky.clientWidth,H=b.sky.clientHeight;
+  // about every third balloon is the right word, so it never takes long
+  const hasT=b.items.some(x=>x.w===b.target&&!x.pop),w=!hasT||Math.random()<.3?b.target:sh(b.pool.filter(x=>x!==b.target))[0];
+  const el=document.createElement('button');el.className='bal';el.style.setProperty('--c',BAL_COL[Math.floor(Math.random()*BAL_COL.length)]);
+  el.innerHTML=`<span class="bp">${emo(w[2])}</span>`;const it={el,w,x:20+Math.random()*(W-110),y:H+20,v:38+Math.random()*24+b.score*2.5,ph:Math.random()*6,pop:false};
+  el.onclick=()=>balTap(it);b.sky.appendChild(el);b.items.push(it)}
+function balTap(it){const b=BAL;if(!b||b.over||it.pop)return;
+  if(it.w===b.target){it.pop=true;it.el.classList.add('pop');SFX.combo();speak(it.w[0]);b.score++;$('#blsc').textContent=`⭐ ${b.score} / ${BAL_WIN}`;
+    setTimeout(()=>it.el.remove(),400);if(b.score>=BAL_WIN)return balEnd(true);balRound()}
+  else{it.el.classList.remove('no');void it.el.offsetWidth;it.el.classList.add('no');SFX.bad();speak(it.w[0]);b.lives--;$('#bllv').textContent='🍀 '+b.lives;if(b.lives<=0)balEnd(false)}}
+function balLoop(now){const b=BAL;if(!b||!document.body.contains(b.sky))return;const dt=Math.min(.05,(now-b.last)/1000);b.last=now;
+  if(!b.over){b.spawn-=dt;if(b.spawn<=0){balSpawn();b.spawn=1.3-Math.min(.5,b.score*.04)}}
+  const H=b.sky.clientHeight;b.items=b.items.filter(it=>{if(it.pop)return true;it.y-=it.v*dt;const sw=Math.sin(now/600+it.ph)*14;
+    it.el.style.transform=`translate(${it.x+sw}px,${it.y}px)`;if(it.y<-140){it.el.remove();return false}return true});
+  // the right balloon glows after 9 s as a hint
+  const hint=now-b.sinceT>9000;b.items.forEach(it=>it.el.classList.toggle('hint',hint&&it.w===b.target&&!it.pop));
+  requestAnimationFrame(balLoop)}
+function balEnd(win){const b=BAL;b.over=true;b.items.forEach(it=>{if(!it.pop)it.el.style.opacity=.3});const o=$('#blov');o.style.pointerEvents='auto';
+  gameEnd(o,win,b.score,b.score*2,'Došli lístky. 🎈','balloonStart')}
+function balQuit(){if(BAL)BAL.over=true;BAL=null;home()}
 
 // Intro: the child runs in to the castle gate, turns and waves; Iskrík the dragon flies in (music only)
 function intro(next,force){
