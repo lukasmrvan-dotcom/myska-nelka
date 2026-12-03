@@ -911,19 +911,22 @@ function gate(){
     body=`<div class="big">🔒</div><h1>Bez povolenia</h1><p>Autor aplikácie povolenie pre toto zariadenie neudelil. Ak si myslíš, že ide o omyl, ozvi sa mu.</p>
     <button class="btn" onclick="gateCheck(true)">Skontrolovať znova</button>`;
   }else{
-    body=`<div class="big">🐭</div><h1>Ahoj! 👋</h1><p>Na spustenie aplikácie Myška Nelka potrebuješ povolenie od jej autora. Napíš svoje meno, aby autor vedel, kto o povolenie žiada.</p>
-    <input class="in" id="gname" maxlength="60" placeholder="Tvoje meno" autocomplete="name">
-    <button class="btn" id="greq" onclick="gateRequest()">Požiadať o povolenie</button>
+    body=`<div class="big">🏰</div><h1>Ahoj! 👋</h1><p>Na spustenie Začarovaného hradu potrebuješ povolenie od autora aplikácie. Stačí ťuknúť na tlačidlo.</p>
+    <button class="btn ok" id="greq" onclick="gateRequest()">Požiadať o povolenie</button>
     <button class="btn ok" style="margin-top:18px" onclick="restoreScreen()">🔑 Už mám účet (nový telefón)</button>`;
   }
   app.innerHTML=`<div class="res">${body}<p class="note" id="gmsg"></p></div>`;
   const gn=document.getElementById('gn');if(gn)gn.textContent=S.name;
   document.getElementById('gmsg').textContent=gateMsg;gateMsg='';
 }
+// owner: no name at the first start (the child names the character later) - the request carries the phone type instead
+async function deviceLabel(){let m='';
+  try{if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){const h=await navigator.userAgentData.getHighEntropyValues(['model','platform']);m=[h.platform,h.model].filter(Boolean).join(' ')}}catch(e){}
+  if(!m||m==='Android'||/^Android\s*$/.test(m)){const u=navigator.userAgent,a=u.match(/Android[^;)]*;\s*([^;)]+?)(?: Build|\))/);
+    m=a&&a[1]&&a[1]!=='K'?'Android '+a[1]:/iPhone|iPad/.test(u)?(u.match(/iPhone|iPad/)[0]):/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'neznáme zariadenie'}
+  return ('Hrad · '+m).slice(0,60)}
 async function gateRequest(){
-  const name=$('#gname').value.trim();
-  if(name.length<2){$('#gmsg').textContent='Napíš, prosím, svoje meno.';return}
-  $('#greq').disabled=true;$('#gmsg').textContent='Posielam žiadosť…';
+  $('#greq').disabled=true;const name=await deviceLabel();$('#gmsg').textContent='Posielam žiadosť…';
   try{const st=await authApi('request','&name='+encodeURIComponent(name));if(st===null)throw 0;S.name=name;S.auth=st||'pending';save()}
   catch(e){gateMsg='Žiadosť sa nepodarilo odoslať. Skontroluj pripojenie na internet a skús znova. ('+authErr+')'}
   if(S.auth==='ok')return unlocked();gate();
