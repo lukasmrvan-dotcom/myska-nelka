@@ -128,6 +128,23 @@ label.btn{cursor:pointer}
 .wrow{display:grid;grid-template-columns:28px 1fr 1fr 32px;gap:6px;align-items:center}
 .wrow .em{font-size:22px;text-align:center}
 input.in.sm{font-size:16px;padding:9px 8px;margin:0;text-align:left;min-width:0}
+/* ---- 3D characters ---- */
+.av3d{position:relative;height:300px;border-radius:26px;overflow:hidden;margin:4px 0 14px;background:radial-gradient(90% 80% at 50% 15%,#6a4fc9,#33236f 60%,#1c1442);box-shadow:0 14px 30px #2a1d6344,inset 0 1px 0 #ffffff30}
+.av3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.av3d .big{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;margin:0}
+.avrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.avrow b{font-size:16px;min-width:84px}
+.sws{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line),0 3px 6px #0002;cursor:pointer;padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--acc),0 3px 6px #0003;transform:scale(1.12)}
+.stl{border:2px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--ink);border-radius:12px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
+.stl.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.avh{width:34px;height:34px;border-radius:50%;vertical-align:-9px;background:radial-gradient(#8a6ee0,#4a3596);margin-right:6px;object-fit:cover}
+.coach img.guide{flex:none;width:86px;height:auto;animation:coachBob 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 6px #0003)}
+#intro .i3d{position:relative;width:min(100%,460px);height:330px}
+#intro .i3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#intro.night{background:radial-gradient(110% 70% at 50% 20%,#5b3fb8,#2a1d63 60%,#150f35)}
+#intro.night h1{color:#ffe08a;text-shadow:0 2px 0 #0006}#intro.night .sub{color:#d9ccff}
 /* ---- enchanted castle (home) ---- */
 .castle{background:linear-gradient(#1d1640,#2d2360 40%,#3a2e6e);border-radius:22px;padding:10px 10px 14px;color:#f3ecff;position:relative;overflow:hidden}
 .castle .sky{position:relative;text-align:center;padding:6px 0 0}
@@ -164,15 +181,16 @@ input.in.sm{font-size:16px;padding:9px 8px;margin:0;text-align:left;min-width:0}
 .cer-door .l{left:0;border-radius:85px 0 0 0;transform-origin:left center}.cer-door .r{right:0;border-radius:0 85px 0 0;transform-origin:right center}
 .cer-door.open .l{transform:rotateY(-100deg)}.cer-door.open .r{transform:rotateY(100deg)}
 .cer-door .inside{position:absolute;inset:0;border-radius:85px 85px 0 0;background:radial-gradient(#fff6c4,#ffcf4a 45%,#7a4bd8);display:flex;align-items:flex-end;justify-content:center}
-.cer-door .inside svg{width:120px;height:auto;margin-bottom:6px;opacity:0;transform:scale(.4);transition:all .6s 1s cubic-bezier(.3,1.6,.5,1)}
-.cer-door.open .inside svg{opacity:1;transform:none}
+.cer-door .inside img{width:120px;height:auto;margin-bottom:6px;opacity:0;transform:scale(.4);transition:all .6s 1s cubic-bezier(.3,1.6,.5,1)}
+.cer-door.open .inside img{opacity:1;transform:none}
 .cer-key{font-size:44px;margin-bottom:8px;animation:keyturn 1s ease-in-out}
 @keyframes keyturn{0%{transform:translateY(-30px) rotate(0)}60%{transform:translateY(0) rotate(0)}100%{transform:rotate(90deg)}}
-@media(prefers-reduced-motion:reduce){.door.ready{animation:none}.cer-door .half,.cer-door .inside svg{transition:none}.cer-key{animation:none}}
+@media(prefers-reduced-motion:reduce){.door.ready{animation:none}.cer-door .half,.cer-door .inside img{transition:none}.cer-key{animation:none}}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<script src="three.min.js"></script>
 <script>
 const T=[
 {key:'k:colours',n:'Colours',sk:'Farby',i:'🎨',w:[['red','červená','🔴'],['blue','modrá','🔵'],['green','zelená','🟢'],['yellow','žltá','🟡'],['orange','oranžová','🟠'],['purple','fialová','🟣'],['brown','hnedá','🟤'],['black','čierna','⚫'],['white','biela','⚪'],['pink','ružová'],['grey','sivá']]},
@@ -252,7 +270,7 @@ function syncVoice(){if(!NB||!NB.setVoice||!NB.voices||!ttsReadyNow())return;con
 // Content updates (Android app): apply when the child is on the home screen
 let pendingUpdate=false;
 function appUpdateReady(){pendingUpdate=true;if(!L&&!setOpen&&!petOpen)NB.applyUpdate()}
-function appBack(){if(introOn){introDone();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.petOk)return false;if(L||setOpen||petOpen){home();return true}return false}
+function appBack(){if(introOn){introDone();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
 let setOpen=false;
 // ---- Sound effects (synthesized, no files) ----
 let AC=null,MIX=null,ECHO=null;
@@ -364,15 +382,15 @@ function castleHtml(){
    ${floors}
    ${have.length?`<div class="wardrobe" aria-label="Šatník">${have.map(it=>`<button class="${S.wear===it.id?'on':''}" title="${it.n}" onclick="wearItem('${it.id}')">${it.e}</button>`).join('')}</div>`:''}
   </div>`}
-function wearItem(id){S.wear=S.wear===id?'':id;save();SFX.pop();home();const it=ITEMS.find(x=>x.id===S.wear);if(it)toast(petName()+' má na sebe: '+it.n)}
+function wearItem(id){S.wear=S.wear===id?'':id;save();SFX.pop();home();const it=ITEMS.find(x=>x.id===S.wear);if(it)toast(childName()+' má na sebe: '+it.n)}
 // the door ceremony: key turns, door opens, reward appears; then the next floor is unlocked
 function openDoor(f){
   if(!doorReady(f))return;
   S.open=f+1;const it=ITEMS[f];S.wear=it.id;save();
   const d=document.createElement('div');d.id='ceremony';
-  d.innerHTML=`<div class="cer-key">🗝️</div><div class="cer-door" id="cdoor"><div class="inside">${petSvg(S.pet,{wear:it.id})}</div><div class="half l"></div><div class="half r"></div></div>
+  d.innerHTML=`<div class="cer-key">🗝️</div><div class="cer-door" id="cdoor"><div class="inside">${avImg({wear:it.id},150)}</div><div class="half l"></div><div class="half r"></div></div>
    <h1>${f===FLOORS.length-1?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
-   <p>${escH(petName())} dostal${petG()==='m'?'':'a'} ${it.e} ${it.n}.${f<FLOORS.length-1?' Hore ťa čaká '+FLOORS[f+1].n+'.':' Si pánom celého hradu!'}</p>
+   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${it.e} ${it.n}.${f<FLOORS.length-1?' Hore ťa čaká '+FLOORS[f+1].n+'.':' Si pánom celého hradu!'}</p>
    <button class="btn ok" onclick="ceremonyDone()">Ďalej ▶</button>`;
   document.body.appendChild(d);SFX.go();
   setTimeout(()=>{const c=document.getElementById('cdoor');if(c)c.classList.add('open')},900);
@@ -383,8 +401,8 @@ function home(){
   L=null;setOpen=false;petOpen=false;
   if(pendingUpdate&&NB&&NB.applyUpdate){pendingUpdate=false;NB.applyUpdate();return}
   if(!authorized())return gate();
-  if(!S.petOk)return petPick();
-  app.innerHTML=`<div class="top"><h1 class="pt">${petTitle()}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
+  if(!S.avOk)return avPick();
+  app.innerHTML=`<div class="top"><h1 class="pt">${avFaceImg()}${escH(childName())}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
   ${photoHomeCard()}${(()=>{const all=LS(),tile=(t,i)=>{const s=S.stars[lk(i)]||0;return `<div class="tw-wrap"><button class="tile${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${t.i}</div><b>${t.cid?'':(i+1)+'. '}${t.n}</b>${t.sk?`<small>${t.sk}</small>`:''}<div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>${t.cid?`<button class="edit" onclick="editOwn('${t.cid}')" aria-label="Upraviť lekciu">✏️</button>`:''}</div>`};
     const n=all.length-T.length,open=S.ownOpen!==false||!n;
     return `${castleHtml()}
@@ -400,8 +418,9 @@ function settings(){
   const seg=(k,v,lab)=>`<button class="opt${S[k]===v?' sel':''}" onclick="setOpt('${k}',${JSON.stringify(v).replace(/"/g,"'")})">${lab}</button>`;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">Nastavenia</h1></div>
   ${accountBox()}
-  <div class="q" style="text-align:left;font-size:19px">Kamarát</div>
-  <button class="btn ok" onclick="petPick()">${petTitle()} · zmeniť</button>
+  <div class="q" style="text-align:left;font-size:19px">Moja postavička</div>
+  <button class="btn ok" onclick="avPick()">${avFaceImg()}${escH(childName())} · zmeniť</button>
+  <p class="note" style="text-align:left;margin-top:6px">Hradom ťa sprevádza dráčik ${GUIDE.nm} 🐉.</p>
   <div class="q" style="text-align:left;font-size:19px">Prízvuk</div>
   <div class="seg">${seg('acc','GB','🇬🇧 Britský')}${seg('acc','US','🇺🇸 Americký')}</div>
   <div class="q" style="text-align:left;font-size:19px">Rýchlosť</div>
@@ -828,14 +847,17 @@ const PETS={
   face:'<ellipse cx="0" cy="-75" rx="14" ry="10" fill="#e9cfa6"/><ellipse cx="0" cy="-80" rx="6" ry="4.5" fill="#2d231e"/>',
   tail:'<circle class="tail" cx="-29" cy="-16" r="7" fill="#7d5228"/>'}
 };
-const P=()=>PETS[S.pet]||PETS.mouse;
+// The guide of the castle world: Iskrík the little dragon (speaks the English, pitch/voice below).
+// The child's own character is a 3D boy or girl (S.av, see "3D characters"); the old animals (PETS) are unused.
+const GUIDE={sk:'Dráčik',en:'dragon',e:'🐉',nm:'Iskrík',g:'m',pi:1.45};
+const P=()=>GUIDE;
 // girl ('f') or boy ('m'): the child can change it; it decides the voice
-const petG=()=>S.petG==='m'||S.petG==='f'?S.petG:P().g;
+const petG=()=>GUIDE.g;
 // character pitch: the animal's own if it is its usual gender, else a generic girl / boy one
 const petPitch=()=>petG()===P().g?P().pi:petG()==='m'?1.35:1.8;
 const cleanName=x=>String(x||'').replace(/[<>"`\\&{}$]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
-const petName=()=>cleanName(S.petName)||P().nm;
-const petHi=()=>'Hi! I am '+petName()+', the little '+P().en+'!';
+const petName=()=>GUIDE.nm;
+const petHi=()=>'Hi! I am '+GUIDE.nm+', the little dragon!';
 // "🐰 Zajko Hopka" (just the name if it already says what animal it is)
 function petTitle(){const p=P(),n=petName();return p.e+' '+escH(n.toLowerCase().includes(p.sk.toLowerCase())?n:p.sk+' '+n)}
 // o: {wave: waving arm, anim: intro classes on feet, tail: draw the tail}
@@ -884,7 +906,7 @@ function pickG(g){PK.n=cleanName($('#pname').value);PK.g=g;renderPick();previewS
 // speak with the animal / girl-boy being chosen (not saved yet)
 function previewSay(t){const o={pet:S.pet,petG:S.petG};S.pet=PK.k;S.petG=PK.g;try{speak(t)}finally{S.pet=o.pet;S.petG=o.petG}}
 function petDone(){S.pet=PK.k;S.petG=PK.g;S.petName=cleanName($('#pname').value)||PETS[PK.k].nm;S.petOk=true;save();petOpen=false;intro(()=>home(),true)}
-function coach(text,sub,delay){return `<div class="coach">${nelka(true)}<div class="say" style="animation-delay:${delay}ms">${text}${sub?`<small>${sub}</small>`:''}</div></div>`}
+function coach(text,sub,delay){return `<div class="coach">${guideImg()}<div class="say" style="animation-delay:${delay}ms">${text}${sub?`<small>${sub}</small>`:''}</div></div>`}
 // Points the child collects: hearts. Lives in a lesson are clover leaves (🍀)
 const HEART='💖';
 // Slovak plural: 1 srdiečko, 2–4 srdiečka, 0 / 5+ srdiečok (points the child collects)
@@ -892,36 +914,163 @@ function heartWord(n){return n===1?'srdiečko':n>=2&&n<=4?'srdiečka':'srdiečok
 // Which lesson Nelka suggests after lesson i: the next one, else the first without 3 stars
 function nextLesson(i){const n=LS().length;if(i+1<n&&roomOpen(i+1))return i+1;for(let k=0;k<n;k++)if(roomOpen(k)&&(S.stars[lk(k)]||0)<3)return k;return -1}
 
+// ---- 3D characters (three.js, docs/hrad/three.min.js, MIT): the child's boy/girl and Iskrík the dragon ----
+const AV_SKIN=['#ffe0c7','#f2c39b','#d9a27a','#a8714a','#7a4e2d'];
+const AV_HAIR=['#2b1d14','#6b3e22','#a0642e','#e8c35a','#d8553a','#7a4bd8'];
+const AV_CLOTH=['#ff6f91','#3d8ef0','#4fbf61','#ffb02e','#7a4bd8','#ff5a5a'];
+const avDef=g=>({g,name:'',skin:1,hair:g==='f'?1:0,cloth:g==='f'?0:1,style:0});
+const av=()=>{const d=avDef((S.av&&S.av.g)||'f');return Object.assign(d,S.av||{})};
+const childName=()=>cleanName(av().name)||(av().g==='m'?'Kamarát':'Kamarátka');
+const G3=(()=>{try{const c=document.createElement('canvas');return !!(window.THREE&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){return false}})();
+function m3(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:0},o||{}))}
+function part(geo,mat,x,y,z,parent){const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+// chibi boy/girl; P = moving parts for poses (legs, arms, head)
+function makeChild(a,wear){
+  const g=new THREE.Group(),P={},girl=a.g==='f',skin=m3(AV_SKIN[a.skin]||AV_SKIN[1]),hair=m3(AV_HAIR[a.hair]||AV_HAIR[0],{roughness:.45}),
+    cloth=m3(AV_CLOTH[a.cloth]||AV_CLOTH[0]),second=m3(AV_CLOTH[((a.cloth|0)+4)%6]),pants=girl?second:m3('#2f3f6e'),shoe=m3('#ffffff',{roughness:.4}),dark=m3('#1d1530',{roughness:.2});
+  P.legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.2,.78,0);g.add(p);part(new THREE.CapsuleGeometry(.16,.38,6,12),girl?skin:pants,0,-.33,0,p);
+    const sh=part(new THREE.SphereGeometry(.23,16,12),shoe,0,-.66,.06,p);sh.scale.set(1,.6,1.35);return p});
+  if(wear==='cape')part(new THREE.CylinderGeometry(.5,.95,1.5,24,1,true,Math.PI/2,Math.PI),m3('#7a4bd8',{side:THREE.DoubleSide}),0,1.05,-.05,g);
+  part(new THREE.CapsuleGeometry(.44,.42,8,20),cloth,0,1.25,0,g);
+  if(girl)part(new THREE.ConeGeometry(.66,.62,24,1,true),m3(AV_CLOTH[((a.cloth|0)+4)%6],{side:THREE.DoubleSide}),0,.86,0,g);
+  else part(new THREE.CylinderGeometry(.46,.46,.34,20),pants,0,.9,0,g);
+  part(new THREE.CylinderGeometry(.47,.47,.1,20),m3('#ffffff'),0,1.03,0,g);
+  P.arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.5,1.55,0);g.add(p);part(new THREE.CapsuleGeometry(.13,.42,6,12),cloth,0,-.3,0,p);
+    part(new THREE.SphereGeometry(.15,14,12),skin,0,-.62,0,p);p.rotation.z=s*.25;return p});
+  if(wear==='scarf'){part(new THREE.TorusGeometry(.36,.11,10,24),m3('#3478dc'),0,1.72,0,g).rotation.x=Math.PI/2;part(new THREE.CapsuleGeometry(.1,.4,4,8),m3('#3478dc'),.2,1.4,.38,g)}
+  if(wear==='bow')[-1,1].forEach(s=>{const c=part(new THREE.ConeGeometry(.14,.26,12),m3('#e5484d'),s*.14,1.72,.42,g);c.rotation.z=s*Math.PI/2});
+  const h=new THREE.Group();h.position.set(0,2.35,0);g.add(h);P.head=h;
+  part(new THREE.SphereGeometry(.78,32,24),skin,0,0,0,h);
+  [-1,1].forEach(s=>{part(new THREE.SphereGeometry(.16,16,12),skin,s*.76,-.02,0,h);
+    const e=part(new THREE.SphereGeometry(.12,16,12),dark,s*.27,0,.68,h);e.scale.set(.85,1.2,.6);
+    part(new THREE.SphereGeometry(.04,8,8),m3('#ffffff',{emissive:'#ffffff',emissiveIntensity:.6}),s*.27+.04,.07,.76,h);
+    const ck=part(new THREE.SphereGeometry(.12,12,10),m3('#ff9bb0',{roughness:.8}),s*.46,-.22,.58,h);ck.scale.set(1,.55,.4)});
+  const sm=part(new THREE.TorusGeometry(.13,.03,8,20,Math.PI),m3('#7a2a3a'),0,-.24,.72,h);sm.rotation.z=Math.PI;
+  part(new THREE.SphereGeometry(.07,10,8),skin,0,-.08,.78,h);
+  const cap=part(new THREE.SphereGeometry(.84,32,24,0,Math.PI*2,0,Math.PI*.5),hair,0,.1,-.05,h);cap.rotation.x=-.3;
+  const fr=part(new THREE.SphereGeometry(.5,20,14),hair,girl?-.2:.15,.52,.4,h);fr.scale.set(1.15,.42,.6);
+  if(girl){if(!a.style)[-1,1].forEach(s=>{const pt=part(new THREE.SphereGeometry(.3,16,12),hair,s*.92,.05,-.15,h);pt.scale.set(.8,1.3,.8);
+      part(new THREE.TorusGeometry(.13,.05,8,16),m3('#ff5a8a'),s*.84,.32,-.12,h).rotation.y=Math.PI/2});
+    else{const b=part(new THREE.CapsuleGeometry(.62,.7,8,16),hair,0,-.45,-.36,h);b.scale.set(1.15,1,.6)}}
+  else if(!a.style){for(let k=0;k<4;k++){const sp=part(new THREE.ConeGeometry(.16,.35,10),hair,-.3+k*.2,.8,.08-k*.04,h);sp.rotation.z=(k-1.5)*-.3}}
+  else{const cm=m3(AV_CLOTH[((a.cloth|0)+2)%6]);const c2=part(new THREE.SphereGeometry(.87,32,16,0,Math.PI*2,0,Math.PI*.42),cm,0,.16,-.03,h);c2.rotation.x=-.15;
+    const br=part(new THREE.CylinderGeometry(.55,.55,.06,24,1,false,-Math.PI/2,Math.PI),cm,0,.45,.5,h);br.rotation.x=.18}
+  if(wear==='hat'){part(new THREE.ConeGeometry(.66,1.45,28),m3('#6b4bd8'),0,1.15,-.05,h).rotation.x=-.12;
+    part(new THREE.TorusGeometry(.66,.08,10,28),m3('#ffc93c',{metalness:.5,roughness:.3}),0,.5,-.03,h).rotation.x=Math.PI/2-.12;
+    part(new THREE.OctahedronGeometry(.13),m3('#ffe48a',{emissive:'#ffc24a',emissiveIntensity:1}),.05,1.05,.42,h)}
+  if(wear==='crown'){const gm=m3('#ffc93c',{metalness:.5,roughness:.3});part(new THREE.CylinderGeometry(.46,.5,.3,10,1,true),gm,0,.85,0,h);
+    for(let k=0;k<5;k++){const an=k/5*Math.PI*2;part(new THREE.ConeGeometry(.09,.24,6),gm,Math.sin(an)*.46,1.1,Math.cos(an)*.46,h)}part(new THREE.SphereGeometry(.07,10,8),m3('#e5484d'),0,.85,.5,h)}
+  if(wear==='glasses'){const gl=m3('#2d231e',{roughness:.3});[-1,1].forEach(s=>part(new THREE.TorusGeometry(.17,.03,8,20),gl,s*.27,0,.75,h));part(new THREE.CylinderGeometry(.02,.02,.2,6),gl,0,.02,.77,h).rotation.z=Math.PI/2}
+  g.userData.P=P;return g}
+// Iskrík the little dragon (wings flap: P.wings)
+function makeDragon(){
+  const g=new THREE.Group(),P={},sk=m3('#5fcf7a'),belly=m3('#d9f5b5'),horn=m3('#ffc93c',{metalness:.3,roughness:.4}),wing=m3('#b39dff',{side:THREE.DoubleSide,roughness:.6}),dark=m3('#1d1530',{roughness:.2});
+  const body=part(new THREE.SphereGeometry(.55,24,18),sk,0,.7,0,g);body.scale.set(1,1.1,.95);
+  const bl=part(new THREE.SphereGeometry(.42,20,14),belly,0,.62,.24,g);bl.scale.set(1,1.1,.6);
+  const h=new THREE.Group();h.position.set(0,1.45,.1);g.add(h);P.head=h;
+  part(new THREE.SphereGeometry(.5,24,18),sk,0,0,0,h);
+  const sn=part(new THREE.SphereGeometry(.3,18,14),sk,0,-.12,.38,h);sn.scale.set(1.2,.8,1);
+  [-1,1].forEach(s=>{part(new THREE.SphereGeometry(.13,14,12),m3('#ffffff'),s*.2,.12,.38,h);part(new THREE.SphereGeometry(.075,12,10),dark,s*.2,.12,.49,h);
+    part(new THREE.SphereGeometry(.025,8,6),m3('#ffffff',{emissive:'#ffffff',emissiveIntensity:.6}),s*.2+.03,.16,.55,h);
+    const hn=part(new THREE.ConeGeometry(.08,.28,10),horn,s*.22,.48,-.05,h);hn.rotation.z=-s*.3;part(new THREE.SphereGeometry(.03,8,6),dark,s*.1,-.08,.67,h)});
+  const sm=part(new THREE.TorusGeometry(.12,.025,8,16,Math.PI),m3('#2f6b3a'),0,-.22,.6,h);sm.rotation.z=Math.PI;
+  const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.5,.7,1.1,.55);sh.quadraticCurveTo(.85,.3,.95,.05);sh.quadraticCurveTo(.6,.1,.55,-.15);sh.quadraticCurveTo(.3,0,0,0);
+  P.wings=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.3,.98,-.3);g.add(p);const w=new THREE.Mesh(new THREE.ShapeGeometry(sh),wing);w.castShadow=true;w.scale.set(s,1,1);p.add(w);return p});
+  const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,.4,-.4),new THREE.Vector3(.1,.25,-.85),new THREE.Vector3(.45,.35,-1.05),new THREE.Vector3(.65,.6,-1)]),24,.09,10),sk);tail.castShadow=true;g.add(tail);
+  part(new THREE.ConeGeometry(.14,.3,4),horn,.7,.72,-.98,g).rotation.z=-.6;
+  [-1,1].forEach(s=>{const f=part(new THREE.SphereGeometry(.17,14,10),sk,s*.28,.15,.1,g);f.scale.set(1,.6,1.3);part(new THREE.CapsuleGeometry(.08,.22,4,8),sk,s*.48,.85,.2,g).rotation.z=s*.6});
+  for(let k=0;k<3;k++)part(new THREE.ConeGeometry(.07,.18,6),horn,0,1.25-k*.25,-.5+k*.02,g).rotation.x=-.6;
+  g.userData.P=P;return g}
+// poses: walk cycle, wave, idle; flap for the dragon
+function pose(o,kind,t){const P=o.userData.P;if(!P)return;
+  if(kind==='walk'){const w=Math.sin(t*9)*.6;P.legs[0].rotation.x=w;P.legs[1].rotation.x=-w;P.arms[0].rotation.x=-w*.8;P.arms[1].rotation.x=w*.8;P.arms[0].rotation.z=-.2;P.arms[1].rotation.z=.2;P.head.rotation.z=Math.sin(t*9)*.04}
+  else{P.legs[0].rotation.x=P.legs[1].rotation.x=0;P.arms[0].rotation.x=0;P.arms[0].rotation.z=-.25+Math.sin(t*2)*.03;
+    if(kind==='wave'){P.arms[1].rotation.x=-.2;P.arms[1].rotation.z=2.5+Math.sin(t*8)*.35}else{P.arms[1].rotation.x=0;P.arms[1].rotation.z=.25-Math.sin(t*2)*.03}
+    P.head.rotation.z=Math.sin(t*1.6)*.06}}
+function flap(d,t){const P=d.userData.P;P.wings[0].rotation.y=.4+Math.sin(t*10)*.6;P.wings[1].rotation.y=-.4-Math.sin(t*10)*.6;P.head.rotation.z=Math.sin(t*2)*.08}
+function lights3(sc){sc.add(new THREE.HemisphereLight(0xe6dcff,0x6a5a8a,1.15));const k=new THREE.DirectionalLight(0xfff0dd,2.3);k.position.set(4,8,7);k.castShadow=true;
+  k.shadow.mapSize.set(1024,1024);Object.assign(k.shadow.camera,{left:-6,right:6,top:7,bottom:-3});sc.add(k);const f=new THREE.DirectionalLight(0x9f7bff,1);f.position.set(-6,4,-3);sc.add(f)}
+function shadowFloor(sc,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r||3,48),new THREE.ShadowMaterial({opacity:.28}));m.rotation.x=-Math.PI/2;m.receiveShadow=true;sc.add(m);return m}
+function newRenderer(w,h,keep){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!keep});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(w,h);
+  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;return r}
+// one live 3D scene at a time; it stops itself when its element leaves the page
+let ST=null;
+function stage(el,build){stageStop();if(!G3||!el)return null;
+  try{const W=el.clientWidth||300,H=el.clientHeight||300,r=newRenderer(W,H);el.appendChild(r.domElement);
+    const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,W/H,.1,100);lights3(sc);
+    const st={r,sc,cam,stop:false};ST=st;st.upd=build(sc,cam,st)||(()=>{});const t0=performance.now();
+    (function loop(now){if(st.stop)return;if(!document.body.contains(r.domElement)){if(ST===st)stageStop();return}st.upd((now-t0)/1000);r.render(sc,cam);requestAnimationFrame(loop)})(t0);
+    return st}catch(e){return null}}
+function stageStop(){if(ST){ST.stop=true;try{ST.r.dispose();ST.r.forceContextLoss()}catch(e){}ST=null}}
+// still pictures of the characters (header, coach, door reward), rendered once and cached
+const SNAP={};let SR=null;
+function snap(kind,a,wear,w,h,face){const key=[kind,JSON.stringify(a||''),wear||'',w,h,face?1:0].join('|');if(SNAP[key]!==undefined)return SNAP[key];if(!G3)return SNAP[key]='';
+  try{if(!SR)SR=newRenderer(w,h,true);SR.setPixelRatio(2);SR.setSize(w,h);
+    const sc=new THREE.Scene();lights3(sc);const cam=new THREE.PerspectiveCamera(30,w/h,.1,50);let o;
+    if(kind==='dragon'){o=makeDragon();o.userData.P.wings[0].rotation.y=.7;o.userData.P.wings[1].rotation.y=-.7;o.rotation.y=-.4;cam.position.set(0,1.25,5);cam.lookAt(0,.95,0)}
+    else{o=makeChild(a,wear);o.rotation.y=face?.2:.35;pose(o,face?'idle':'wave',0);
+      if(face){cam.position.set(0,2.6,3.6);cam.lookAt(0,2.4,0)}else{cam.position.set(0,1.9,8.4);cam.lookAt(0,1.6,0)}}
+    sc.add(o);shadowFloor(sc);SR.render(sc,cam);return SNAP[key]=SR.domElement.toDataURL('image/png')}catch(e){return SNAP[key]=''}}
+const avFaceImg=()=>{const u=snap('child',av(),S.wear,96,96,1);return u?`<img class="avh" src="${u}" alt="">`:(av().g==='m'?'👦 ':'👧 ')};
+const avImg=(o,size)=>{const u=snap('child',av(),o.wear,size,Math.round(size*1.35));return u?`<img src="${u}" alt="" style="width:${size}px">`:`<div style="font-size:90px">${av().g==='m'?'👦':'👧'}</div>`};
+const guideImg=()=>{const u=snap('dragon',null,'',120,120);return u?`<img class="guide" src="${u}" alt="">`:'<div style="font-size:64px">🐉</div>'};
+// ---- Character picker: boy or girl, name, hair style and colours (first start, and from settings) ----
+let AV=null;
+function avPick(){L=null;setOpen=false;petOpen=true;AV=av();
+  app.innerHTML=`<div class="top">${S.avOk?'<button class="x" onclick="home()" aria-label="Späť">✕</button>':''}<h1 style="flex:1">Kto pôjde do hradu? 🏰</h1></div>
+  <div class="av3d" id="av3d">${G3?'':'<div class="big" id="avbig"></div>'}</div>
+  <div class="q" style="text-align:left;font-size:17px;margin:4px 0 6px">Ako sa voláš?</div>
+  <input class="in" id="avname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Tvoje meno">
+  <div id="avctl"></div>
+  <button class="btn ok next" onclick="avDone()">Hotovo ▶</button><p class="note" id="avmsg"></p>`;
+  $('#avname').value=AV.name||'';avCtl();
+  if(G3)stage($('#av3d'),(sc,cam,st)=>{cam.position.set(0,2.3,9.5);cam.lookAt(.4,1.45,0);shadowFloor(sc,4);
+    const holder=new THREE.Group();holder.position.x=-.6;sc.add(holder);st.holder=holder;avModel();
+    const d=makeDragon();d.scale.setScalar(.8);sc.add(d);
+    return t=>{holder.rotation.y=Math.sin(t*.6)*.7;const c=holder.children[0];if(c)pose(c,(t%6)<1.6?'wave':'idle',t);
+      d.position.set(2.1,1.7+Math.sin(t*2.2)*.18,.3);d.rotation.y=-.5+Math.sin(t*.7)*.2;flap(d,t)}})}
+function avModel(){if(!ST||!ST.holder)return;ST.holder.clear();ST.holder.add(makeChild(AV,S.wear))}
+function avCtl(){const a=AV,sw=(arr,k)=>arr.map((c,i)=>`<button class="sw${a[k]===i?' on':''}" style="background:${c}" onclick="avSet('${k}',${i})" aria-label="${i+1}"></button>`).join('');
+  const st=a.g==='f'?['Copíky','Dlhé vlasy']:['Strapaté','Šiltovka'];
+  $('#avctl').innerHTML=`<div class="seg" style="margin-top:12px"><button class="opt${a.g==='f'?' sel':''}" onclick="avSet('g','f')">👧 Dievčatko</button><button class="opt${a.g==='m'?' sel':''}" onclick="avSet('g','m')">👦 Chlapček</button></div>
+  <div class="avrow"><b>Účes</b><div class="sws">${st.map((n,i)=>`<button class="stl${(a.style|0)===i?' on':''}" onclick="avSet('style',${i})">${n}</button>`).join('')}</div></div>
+  <div class="avrow"><b>Vlasy</b><div class="sws">${sw(AV_HAIR,'hair')}</div></div>
+  <div class="avrow"><b>Pleť</b><div class="sws">${sw(AV_SKIN,'skin')}</div></div>
+  <div class="avrow"><b>Oblečenie</b><div class="sws">${sw(AV_CLOTH,'cloth')}</div></div>`;
+  const big=document.getElementById('avbig');if(big)big.textContent=a.g==='m'?'👦':'👧'}
+function avSet(k,v){if(k==='g'&&v!==AV.g){const n=$('#avname').value;AV=Object.assign(avDef(v),{name:n,skin:AV.skin})}else AV[k]=v;SFX.pop();avCtl();avModel()}
+function avDone(){const n=cleanName($('#avname').value);if(!n){$('#avmsg').textContent='Napíš svoje meno, aby ťa dráčik '+GUIDE.nm+' poznal.';$('#avname').focus();return}
+  S.av=Object.assign({},AV,{name:n});S.avOk=true;save();petOpen=false;SFX.win();intro(()=>home(),true)}
+
+// Intro: the child runs in to the castle gate, turns and waves; Iskrík the dragon flies in (music only)
 function intro(next,force){
   if(!force&&S.intro===false)return next();
   introOn=true;introNext=next;
-  const d=document.createElement('div');d.id='intro';d.className='p-'+(PETS[S.pet]?S.pet:'mouse');
+  const d=document.createElement('div');d.id='intro';d.className='night';
   d.innerHTML=`<button class="skip" type="button">Preskočiť ⏭</button>
-<svg viewBox="-180 -230 360 260" aria-hidden="true">
- <g class="cloud"><ellipse cx="-110" cy="-195" rx="34" ry="14" fill="#fff" opacity=".9"/><ellipse cx="-90" cy="-205" rx="22" ry="14" fill="#fff" opacity=".9"/></g>
- <g class="cloud" style="animation-duration:18s;animation-direction:reverse"><ellipse cx="105" cy="-170" rx="30" ry="12" fill="#fff" opacity=".85"/><ellipse cx="122" cy="-179" rx="18" ry="12" fill="#fff" opacity=".85"/></g>
- <circle cx="140" cy="-205" r="20" fill="#ffd34d"/>
- <path class="tw" d="M-150 -120l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffc93c"/>
- <path class="tw" style="animation-delay:.5s" d="M150 -110l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ff6fa3"/>
- <path class="tw" style="animation-delay:.9s" d="M-60 -215l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#4fa3ff"/>
- <ellipse cx="0" cy="8" rx="190" ry="16" fill="#8fd07a"/>
- <g class="walker"><g class="bob">
-  ${petParts(S.pet,{anim:1,tail:1,wear:S.wear})}
-  <g class="lt lt1"><text x="0" y="-40" font-size="30" font-weight="900" text-anchor="middle" fill="#e5484d" font-family="sans-serif">A</text></g>
-  <g class="lt lt2"><text x="0" y="-40" font-size="30" font-weight="900" text-anchor="middle" fill="#58b947" font-family="sans-serif">B</text></g>
-  <g class="lt lt3"><text x="0" y="-40" font-size="30" font-weight="900" text-anchor="middle" fill="#f28c28" font-family="sans-serif">C</text></g>
-  <g class="bubble"><path d="M34 -150 h110 a14 14 0 0 1 14 14 v26 a14 14 0 0 1 -14 14 h-82 l-16 14 l2 -14 h-14 a14 14 0 0 1 -14 -14 v-26 a14 14 0 0 1 14 -14z" fill="#fff" stroke="#ecd9c0" stroke-width="2"/>
-   <text x="88" y="-117" font-size="22" font-weight="900" text-anchor="middle" fill="#3b2a1a" font-family="Trebuchet MS,sans-serif">Hello! 👋</text></g>
- </g></g>
-</svg>
-<h1>${petTitle()}</h1>
-<p class="sub">Poďme sa učiť angličtinu!</p>
+<div class="i3d" id="i3d">${G3?'':`<div style="font-size:100px;text-align:center;line-height:330px">${av().g==='m'?'👦':'👧'}🐉</div>`}</div>
+<h1>🏰 Začarovaný hrad</h1>
+<p class="sub">Ahoj, ${escH(childName())}! Poďme hľadať kľúčiky.</p>
 <button class="btn go" type="button">Začať ▶</button>`;
   document.body.appendChild(d);
   d.addEventListener('click',introDone);
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
   SFX.intro();
-  T(()=>{SFX.star(0)},2700);T(()=>{SFX.star(1)},2900);T(()=>{SFX.star(2)},3100);
+  if(G3)stage(document.getElementById('i3d'),(sc,cam)=>{cam.position.set(0,2.5,10.5);cam.lookAt(0,1.6,0);shadowFloor(sc,7);
+    const stone=m3('#8f86c4',{roughness:.9}),roof=m3('#7a4bd8');
+    [-2.7,2.7].forEach(x=>{part(new THREE.CylinderGeometry(.7,.78,3.8,12),stone,x,1.9,-3.2,sc);part(new THREE.ConeGeometry(.98,1.5,12),roof,x,4.55,-3.2,sc)});
+    part(new THREE.BoxGeometry(4.6,3,.6),stone,0,1.5,-3.3,sc);
+    for(let x=-2;x<=2.01;x+=.8)part(new THREE.BoxGeometry(.45,.45,.6),stone,x,3.22,-3.3,sc);
+    part(new THREE.BoxGeometry(1.5,1.9,.1),new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffc24a,emissiveIntensity:1.4}),0,.95,-2.98,sc);
+    const lamp=new THREE.PointLight(0xffb347,8,8,1.6);lamp.position.set(0,1.2,-2.3);sc.add(lamp);
+    const c=makeChild(av(),S.wear);sc.add(c);const dr=makeDragon();dr.scale.setScalar(.75);sc.add(dr);
+    return t=>{
+      const k=Math.min(1,t/2.2),e=1-Math.pow(1-k,2);c.position.set(-5.8+e*4.9,0,.6);
+      if(t<2.2){c.rotation.y=Math.PI/2*.85;pose(c,'walk',t);c.position.y=Math.abs(Math.sin(t*9))*.12}
+      else{c.rotation.y=Math.max(.25,c.rotation.y-.09);pose(c,t>2.6?'wave':'idle',t)}
+      const kd=Math.min(1,Math.max(0,(t-.8)/2)),ed=1-Math.pow(1-kd,3);
+      dr.position.set(5.2-ed*3.8,3.6-ed*1.7+Math.sin(t*2.4)*.15,.4);dr.rotation.y=-.6;flap(dr,t)}});
+  T(()=>{SFX.star(0)},2300);T(()=>{SFX.star(1)},2600);T(()=>{SFX.star(2)},2900);
   T(introDone,9000);
 }
 function introDone(){
@@ -936,7 +1085,7 @@ authRecheck();
 photoResume();
 // The intro plays over the first screen when the app opens (not after a silent content update);
 // a child who has not chosen an animal yet sees the picker first, and the intro after choosing
-if(wasUpdated)setTimeout(()=>toast('✨ Aplikácia sa aktualizovala'),400);else if(S.petOk||!authorized())intro(()=>{});
+if(wasUpdated)setTimeout(()=>toast('✨ Aplikácia sa aktualizovala'),400);else if(S.avOk||!authorized())intro(()=>{});
 </script>
 </body>
 </html>
