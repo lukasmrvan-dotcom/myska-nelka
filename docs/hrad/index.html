@@ -153,6 +153,12 @@ img.e3.pic.sm{width:80px;height:80px}
 .hero{position:relative;height:330px;border-radius:28px;overflow:hidden;margin:2px 0 6px;background:radial-gradient(90% 70% at 70% 10%,#5b3fb8,#2a1d63 55%,#150f35);box-shadow:0 16px 36px #2a1d6355,inset 0 1px 0 #ffffff30}
 .hero canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
 .hero .glass,.hero .badge2{z-index:2}
+#ceremony.c3d{padding:0;justify-content:flex-end;background:#1a1238}
+#ceremony .cer3d{position:absolute;inset:0}#ceremony .cer3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#ceremony .cer-txt{position:relative;z-index:2;padding:16px 20px 28px;width:100%;max-width:460px;opacity:0;transform:translateY(20px);transition:opacity .5s,transform .5s;pointer-events:none;
+ background:linear-gradient(transparent,#120d2bdd 30%)}#ceremony .cer-txt.show{opacity:1;transform:none;pointer-events:auto}
+#ceremony .cer-txt img.e3{width:1.3em;height:1.3em}
+#ceremony .cer-tap{position:absolute;z-index:2;bottom:18px;left:0;right:0;text-align:center;color:#cbbcf5;font-weight:700;font-size:14px;opacity:.8}
 .hero img.still{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .hero .fb{display:none;position:absolute;inset:0 0 70px;place-items:center}.hero.no3d .fb{display:grid}.hero .fb img{width:150px;height:150px;filter:drop-shadow(0 14px 14px #0006)}
 .hero.no3d canvas,.av3d.no3d canvas,.i3d.no3d canvas{display:none!important}
@@ -478,15 +484,84 @@ function wearItem(id){S.wear=S.wear===id?'':id;save();SFX.pop();home();const it=
 // the door ceremony: key turns, door opens, reward appears; then the next floor is unlocked
 function openDoor(f){
   if(!doorReady(f))return;
-  S.open=f+1;const it=ITEMS[f];S.wear=it.id;save();
-  const d=document.createElement('div');d.id='ceremony';
-  d.innerHTML=`<div class="cer-key">🗝️</div><div class="cer-door" id="cdoor"><div class="inside">${avImg({wear:it.id},150)}</div><div class="half l"></div><div class="half r"></div></div>
-   <h1>${f===FLOORS.length-1?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
-   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${it.e} ${it.n}.${f<FLOORS.length-1?' Hore ťa čaká '+FLOORS[f+1].n+'.':' Si pánom celého hradu!'}</p>
+  const prevWear=S.wear;S.open=f+1;const it=ITEMS[f];S.wear=it.id;save();
+  const last=f===FLOORS.length-1,txt=`<h1>${last?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
+   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.n}.${!last?' Hore ťa čaká '+FLOORS[f+1].n+'.':' Si pánom celého hradu!'}</p>
    <button class="btn ok" onclick="ceremonyDone()">Ďalej ▶</button>`;
-  document.body.appendChild(d);SFX.go();
-  setTimeout(()=>{const c=document.getElementById('cdoor');if(c)c.classList.add('open')},900);
-  setTimeout(()=>{if(document.getElementById('ceremony')){SFX.win();burst(90)}},1900);
+  const d=document.createElement('div');d.id='ceremony';
+  if(!G3||G3LOST){ // no 3D: the 2D door
+    d.innerHTML=`<div class="cer-key">🗝️</div><div class="cer-door" id="cdoor"><div class="inside">${avImg({wear:it.id},150)}</div><div class="half l"></div><div class="half r"></div></div>${txt}`;
+    document.body.appendChild(d);SFX.go();
+    setTimeout(()=>{const c=document.getElementById('cdoor');if(c)c.classList.add('open')},900);
+    setTimeout(()=>{if(document.getElementById('ceremony')){SFX.win();burst(90)}},1900);return}
+  d.className='c3d';d.innerHTML=`<div class="cer3d" id="cer3d"></div><div class="cer-txt" id="certxt">${txt}</div><div class="cer-tap" id="certap">Ťukni pre preskočenie</div>`;
+  document.body.appendChild(d);
+  let skip=0,lastT=0;d.addEventListener('click',e=>{if(e.target.closest('.btn'))return;skip=Math.max(skip,7.1-lastT)});
+  // The walk through the door (seconds): the child walks to the door 0-1.8, the key flies to the lock and turns 1.8-3.1,
+  // the door opens 3.1-4.2, the child walks through 4.2-5.4, the camera rises to the floor above 5.4-7, reward at 7.
+  stage(document.getElementById('cer3d'),(sc,cam)=>{
+    sc.background=new THREE.Color(0x1a1238);sc.fog=new THREE.Fog(0x1a1238,14,30);
+    const stone=m3('#7d72b3',{roughness:.95}),stone2=m3('#968cc8',{roughness:.95}),wood=m3('#7a4a26',{roughness:.7}),gold=m3('#ffc93c',{metalness:.55,roughness:.3});
+    // lower hall: floor, back wall with a door opening (2.4 x 3.3), arch, torches
+    for(let x=-5;x<=5;x++)for(let z=-3;z<=3;z++)part(new THREE.BoxGeometry(.98,.2,.98),(x+z)%2?stone2:stone,x,-.1,z,sc);
+    part(new THREE.BoxGeometry(4.6,5.2,.6),stone,-3.5,2.6,-3.3,sc);part(new THREE.BoxGeometry(4.6,5.2,.6),stone,3.5,2.6,-3.3,sc);
+    part(new THREE.BoxGeometry(2.4,1.9,.6),stone,0,4.25,-3.3,sc);
+    const arch=part(new THREE.TorusGeometry(1.25,.16,10,24,Math.PI),gold,0,3.3,-2.98,sc);
+    const light=new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffd27a,emissiveIntensity:0});
+    part(new THREE.BoxGeometry(2.4,3.3,.1),light,0,1.65,-3.75,sc);
+    const glow=new THREE.PointLight(0xffd58a,0,9,1.5);glow.position.set(0,1.8,-2.4);sc.add(glow);
+    // the two door leaves turn on their hinges
+    const leaf=(s)=>{const p=new THREE.Group();p.position.set(s*1.2,0,-3.02);sc.add(p);
+      part(new THREE.BoxGeometry(1.2,3.3,.14),wood,-s*.6,1.65,0,p);
+      for(const y of[.6,1.65,2.7])part(new THREE.BoxGeometry(1.1,.08,.05),gold,-s*.6,y,.09,p);
+      if(s>0)part(new THREE.BoxGeometry(.22,.34,.05),gold,-s*1.05,1.5,.1,p);
+      return p};
+    const L1=leaf(-1),L2=leaf(1);
+    for(const x of[-2.2,2.2]){part(new THREE.CylinderGeometry(.07,.1,.6,8),m3('#3f2613'),x,2.6,-2.95,sc);
+      const fl=part(new THREE.ConeGeometry(.16,.4,10),new THREE.MeshStandardMaterial({color:0xffa53a,emissive:0xff7a1a,emissiveIntensity:2.5}),x,3.05,-2.95,sc);fl.castShadow=false;
+      const tl=new THREE.PointLight(0xff9a3a,5,6,1.5);tl.position.set(x,3.1,-2.4);sc.add(tl)}
+    // upper floor (dollhouse cut): slab, wall, treasure chest, sparkles
+    const up=6.6;part(new THREE.BoxGeometry(12,.4,6),stone,0,up-.2,-.5,sc);
+    part(new THREE.BoxGeometry(12,4.6,.6),stone2,0,up+2.3,-3.3,sc);
+    const win=new THREE.MeshStandardMaterial({color:0x9fd0ff,emissive:0x6aa8ff,emissiveIntensity:.8});
+    for(const x of[-3,3]){part(new THREE.BoxGeometry(1,1.6,.1),win,x,up+2.4,-2.98,sc)}
+    const chest=new THREE.Group();chest.position.set(1.9,up,-1.2);sc.add(chest);
+    part(new THREE.BoxGeometry(1.3,.7,.8),wood,0,.35,0,chest);part(new THREE.BoxGeometry(1.34,.12,.84),gold,0,.62,0,chest);
+    const lid=new THREE.Group();lid.position.set(0,.7,-.4);chest.add(lid);part(new THREE.BoxGeometry(1.3,.3,.8),wood,0,.15,.4,lid);part(new THREE.BoxGeometry(1.34,.08,.84),gold,0,.3,.4,lid);
+    const gems=new THREE.MeshStandardMaterial({color:0xffe48a,emissive:0xffc24a,emissiveIntensity:1.6});
+    for(let k=0;k<5;k++)part(new THREE.OctahedronGeometry(.1),gems,-.4+k*.2,.78,0,chest);
+    const spk=new THREE.BufferGeometry(),pp=[];for(let i=0;i<90;i++)pp.push((Math.random()-.5)*8,up+Math.random()*4,(Math.random()-.5)*3);
+    spk.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));const spm=new THREE.PointsMaterial({color:0xffe48a,size:.08,transparent:true,opacity:0});sc.add(new THREE.Points(spk,spm));
+    // characters + key
+    const kid=makeChild(av(),prevWear);sc.add(kid);
+    const kid2=makeChild(av(),it.id);kid2.position.set(-.4,up,0);kid2.visible=false;sc.add(kid2);
+    const dr=makeDragon();dr.scale.setScalar(.7);sc.add(dr);
+    const key=new THREE.Group();part(new THREE.TorusGeometry(.16,.05,10,20),gold,0,.22,0,key);part(new THREE.CylinderGeometry(.045,.045,.5,10),gold,0,-.1,0,key);
+    part(new THREE.BoxGeometry(.16,.07,.05),gold,.08,-.3,0,key);part(new THREE.BoxGeometry(.12,.07,.05),gold,.06,-.18,0,key);key.visible=false;sc.add(key);
+    const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),seg=(t,a,b)=>ease((t-a)/(b-a));
+    let sfx=0,shown=false;const far=Math.max(1,.95/cam.aspect); // tall phone screens: step back so the whole hall fits
+    return t0=>{const t=t0+skip;lastT=t0;
+      // 1) walk to the door
+      const w=seg(t,0,1.8);
+      if(t<1.8){kid.position.set(-4+w*3.6,0,1.2-w*2.2);kid.rotation.y=Math.atan2(3.6,-2.2);pose(kid,'walk',t)}
+      else if(t<4.2){kid.position.set(-.4,0,-1);kid.rotation.y=Math.PI;pose(kid,'idle',t)}
+      // 2) the key flies to the lock and turns
+      if(t>=1.8&&t<3.4){key.visible=true;const k=seg(t,1.8,2.6);key.position.set(-.4+k*.75,1.1+Math.sin(k*Math.PI)*.8+k*.4,-1+k*(-1.85));key.rotation.z=seg(t,2.6,3.1)*-Math.PI/2;key.rotation.y=k*Math.PI*2*(1-seg(t,2.6,3.1))}
+      else key.visible=false;
+      if(sfx===0&&t>=2.6){sfx=1;SFX.star(0)}if(sfx===1&&t>=2.9){sfx=2;SFX.star(1)}
+      // 3) the door opens, light pours out
+      const o=seg(t,3.1,4.2);L1.rotation.y=o*1.75;L2.rotation.y=-o*1.75;light.emissiveIntensity=o*2.2;glow.intensity=o*14;
+      if(sfx===2&&t>=3.1){sfx=3;SFX.go()}
+      // 4) the child walks through
+      if(t>=4.2&&t<5.4){const g=seg(t,4.2,5.4);kid.position.set(-.4+g*.4,0,-1-g*3.4);kid.rotation.y=Math.PI;pose(kid,'walk',t)}
+      kid.visible=t<5.4;
+      // 5) the camera rises to the floor above, the child is there with the reward
+      const r=seg(t,5.4,7);cam.position.set(Math.sin(t*.3)*.4,2.4+(far-1)*1.6+r*(up+.1),8.5*far);cam.lookAt(0,1.7+r*up,-1);
+      kid2.visible=t>=5.6;if(kid2.visible){kid2.rotation.y=.35;pose(kid2,t>6.8?'wave':'idle',t)}
+      lid.rotation.x=-seg(t,6.2,6.9)*1.9;spm.opacity=seg(t,6.4,7.2);
+      dr.position.set(3.4-r*1.1+Math.sin(t*1.3)*.3,2.8+r*up+Math.sin(t*2.2)*.2,.2);dr.rotation.y=-.5;flap(dr,t);
+      if(!shown&&t>=7){shown=true;SFX.win();burst(90);const x=document.getElementById('certxt');if(x)x.classList.add('show');const tp=document.getElementById('certap');if(tp)tp.remove()}
+    }});
 }
 function ceremonyDone(){const d=document.getElementById('ceremony');if(d)d.remove();home();scrollTo(0,0)}
 function home(){
