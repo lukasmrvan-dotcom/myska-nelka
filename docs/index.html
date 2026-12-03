@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Myška Nelka</title>
-<meta name="ff2-version" content="28">
+<meta name="ff2-version" content="29">
 <meta name="ff2-min-native" content="4">
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
@@ -119,6 +119,9 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 .tw-wrap{position:relative;display:grid}
 .tile.own{border-style:dashed}
 .tile.add{border-style:dashed;background:transparent;color:var(--mut)}
+.own-h{display:flex;align-items:center;justify-content:space-between;width:100%;margin:22px 0 10px;background:none;border:0;border-bottom:2px solid var(--line);padding:0 2px 8px;font:inherit;font-size:19px;font-weight:800;color:var(--ink);cursor:pointer;text-align:left}
+.own-h small{font-size:14px;color:var(--mut);font-weight:700}
+select.in{width:100%;font-size:17px;text-align:left;padding:10px 12px}
 .edit{position:absolute;top:6px;right:6px;background:var(--card);border:2px solid var(--line);border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer;padding:0}
 label.btn{cursor:pointer}
 .wlist{display:grid;gap:8px;margin-top:12px}
@@ -294,8 +297,12 @@ function home(){
   if(!authorized())return gate();
   if(!S.petOk)return petPick();
   app.innerHTML=`<div class="top"><h1 class="pt">${petTitle()}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
-  ${photoHomeCard()}<div class="grid">${LS().map((t,i)=>{const s=S.stars[lk(i)]||0;return `<div class="tw-wrap"><button class="tile${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${t.i}</div><b>${t.cid?'':(i+1)+'. '}${t.n}</b>${t.sk?`<small>${t.sk}</small>`:''}<div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>${t.cid?`<button class="edit" onclick="editOwn('${t.cid}')" aria-label="Upraviť lekciu">✏️</button>`:''}</div>`}).join('')}
-  <button class="tile add" onclick="photoStart()"><div class="ic">📷</div><b>Nová lekcia z fotky</b><div class="st" style="font-size:13px;letter-spacing:0">odfoť slovíčka</div></button></div>
+  ${photoHomeCard()}${(()=>{const all=LS(),tile=(t,i)=>{const s=S.stars[lk(i)]||0;return `<div class="tw-wrap"><button class="tile${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${t.i}</div><b>${t.cid?'':(i+1)+'. '}${t.n}</b>${t.sk?`<small>${t.sk}</small>`:''}<div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>${t.cid?`<button class="edit" onclick="editOwn('${t.cid}')" aria-label="Upraviť lekciu">✏️</button>`:''}</div>`};
+    const n=all.length-T.length,open=S.ownOpen!==false||!n;
+    return `<div class="grid">${all.slice(0,T.length).map(tile).join('')}</div>
+  <button class="own-h" onclick="S.ownOpen=!(S.ownOpen!==false);save();home()" ${n?'':'disabled'}><span>📷 Moje lekcie <small>(${n}${n>=OWN_MAX?' – plné':''})</small></span><span>${n?(open?'▲':'▼'):''}</span></button>
+  <div class="grid">${open?all.slice(T.length).map((t,k)=>tile(t,T.length+k)).join(''):''}
+  <button class="tile add" onclick="photoStart()"><div class="ic">📷</div><b>Nová lekcia z fotky</b><div class="st" style="font-size:13px;letter-spacing:0">odfoť slovíčka</div></button></div>`})()}
   <p class="note">18 tém so slovíčkami pre malých školákov. Hviezdy získaš za lekciu bez chýb a vlastné lekcie si vytvoríš z fotky.</p>`;
 }
 
@@ -493,14 +500,16 @@ async function authRecheck(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRecheck()});
 
 // ---- Account: code to restore lessons + progress on a new phone; backup to the author's sheet ----
-const CLOUD_KEYS=['pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
+const CLOUD_KEYS=['ownOpen','pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
 let cloudTimer=null;
 function scheduleCloud(){if(!AUTH_API||!S.code||S.auth!=='ok')return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,4000)}
 async function postApi(body,ms,ext){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
   if(ext)ext.addEventListener('abort',()=>ctl.abort());
   try{const r=await fetch(AUTH_API,{method:'POST',body:JSON.stringify(Object.assign({id:devId(),code:S.code},body)),signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}}
-async function cloudSave(){const d={};CLOUD_KEYS.forEach(k=>{if(S[k]!==undefined)d[k]=S[k]});
-  try{const r=await postApi({action:'save',data:JSON.stringify(d)},30000);if(r&&r.ok){S.cloudAt=Date.now();const j=JSON.stringify(S);try{if(NB)NB.save(j);else localStorage.setItem('ff2',j)}catch(e){}}}catch(e){}}
+async function cloudSave(){const d={};CLOUD_KEYS.forEach(k=>{if(S[k]!==undefined)d[k]=S[k]});const data=JSON.stringify(d);
+  // too big for the sheet: keep the last good backup, warn in settings (and once now)
+  if(data.length>BACKUP_MAX){if(!S.cloudFull){S.cloudFull=true;save();toast('⚠️ Záloha je plná. Zmaž alebo spoj niektoré vlastné lekcie.')}return}
+  try{const r=await postApi({action:'save',data},30000);if(r&&r.error==='too_big'&&!S.cloudFull){S.cloudFull=true;save()}if(r&&r.ok){S.cloudAt=Date.now();S.cloudFull=false;const j=JSON.stringify(S);try{if(NB)NB.save(j);else localStorage.setItem('ff2',j)}catch(e){}}}catch(e){}}
 function accountBox(){
   if(!AUTH_API)return '';
   if(!S.code){authApi('account').then(()=>{if(setOpen&&S.code&&!document.getElementById('acode'))settings()}).catch(()=>{})}
@@ -508,7 +517,7 @@ function accountBox(){
   return `<div class="q" style="text-align:left;font-size:19px">👤 Môj účet</div>
   <div class="opt" style="cursor:default;text-align:left;font-size:15px;font-weight:600;line-height:1.6">
   ${S.code?`Kód účtu: <b id="acode" style="font-size:19px;letter-spacing:1px;user-select:text;-webkit-user-select:text">${escH(S.code)}</b><br>
-  <span style="color:var(--mut)">Zapíš si ho. Na novom telefóne ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj srdiečka.${at?'<br>Posledná záloha: '+at:''}</span>`
+  <span style="color:var(--mut)">Zapíš si ho. Na novom telefóne ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj srdiečka.${at?'<br>Posledná záloha: '+at:''}</span>${S.cloudFull?'<br><b style="color:var(--bad)">⚠️ Záloha je plná – nové zmeny sa nezálohujú. Zmaž alebo spoj niektoré vlastné lekcie.</b>':''}`
   :'<span style="color:var(--mut)">Kód účtu sa načítava… (potrebný je internet)</span>'}</div>
   ${S.code?'<button class="btn" onclick="copyCode()">📋 Kopírovať kód</button>':''}
   ${deviceBox()}`}
@@ -554,6 +563,8 @@ async function restoreDo(){
   catch(e){m.textContent='Nepodarilo sa spojiť. Skontroluj internet. ('+authErr+')';$('#rbtn').disabled=false}}
 
 // ---- Own lessons from a photo (read by Gemini in the author's Google script) ----
+// at most OWN_MAX own lessons; the backup in the author's sheet holds about BACKUP_MAX characters
+const OWN_MAX=40,BACKUP_MAX=45000;
 const cleanTxt=x=>String(x||'').replace(/[<>"`\\]/g,'').replace(/'/g,'’').replace(/\s+/g,' ').trim().slice(0,40);
 const cleanEmoji=x=>{x=String(x||'').trim();return /[A-Za-z0-9<>"'`\\&]/.test(x)?'':x.slice(0,8)};
 let PH=null;
@@ -566,7 +577,8 @@ function photoStart(){
   <label class="btn" for="ph2" style="text-align:center">🖼️ Vybrať z galérie</label>
   <input id="ph2" type="file" accept="image/*" hidden onchange="photoPicked(this)">
   <button class="btn" style="background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:5px" onclick="ownEditor({title:'',icon:'📝',words:[{en:'',sk:'',emoji:''}]})">⌨️ Napísať slovíčka ručne</button>
-  <p class="note">Tip: najlepšie funguje ostrá fotka, na ktorej sú hlavne slovíčka. Všetko sa dá pred uložením opraviť.</p>
+  <p class="note">Tip: najlepšie funguje ostrá fotka, na ktorej sú hlavne slovíčka. Všetko sa dá pred uložením opraviť. Pár slovíčok môžeš pridať aj do lekcie, ktorú už máš.</p>
+  ${(S.custom||[]).length>=OWN_MAX?`<p class="note" style="color:var(--bad)">Máš už ${OWN_MAX} vlastných lekcií. Nové slovíčka pridaj do niektorej z nich alebo starú lekciu zmaž.</p>`:''}
   ${NB&&!(NB.nativeVersion&&NB.nativeVersion()>=7)?'<p class="note" style="color:var(--bad)">Na fotenie v aplikácii nainštaluj novú verziu 1.6 (lukasmrvan-dotcom.github.io/myska-nelka/stiahnut.html). Slovíčka môžeš zatiaľ napísať ručne.</p>':''}`}
 function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
@@ -644,31 +656,48 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)photoResum
 function ownEditor(lesson,editId){
   setOpen=true;
   PH={id:editId||null,title:cleanTxt(lesson.title),icon:cleanEmoji(lesson.icon)||'📷',words:(lesson.words||[]).map(w=>({en:cleanTxt(w.en),sk:cleanTxt(w.sk),emoji:cleanEmoji(w.emoji)}))};
+  // a new lesson with only a few words (or no room for another lesson) goes into the newest own lesson that has room
+  const room=roomy();PH.dest='';
+  if(!editId&&room.length&&(PH.words.filter(w=>w.en).length<5||(S.custom||[]).length>=OWN_MAX))PH.dest=room[room.length-1].id;
   renderEditor();
 }
+// own lessons that can take more words (under 12)
+function roomy(){return (S.custom||[]).filter(c=>c.w.length<12)}
 function renderEditor(){
+  const room=PH.id?[]:roomy(),target=(S.custom||[]).find(c=>c.id===PH.dest);
   const rows=PH.words.map((w,k)=>`<div class="wrow"><span class="em">${w.emoji||'·'}</span>
     <input class="in sm" value="${escH(w.en)}" placeholder="anglicky" oninput="PH.words[${k}].en=this.value">
     <input class="in sm" value="${escH(w.sk)}" placeholder="slovensky" oninput="PH.words[${k}].sk=this.value">
     <button class="x" onclick="PH.words.splice(${k},1);renderEditor()" aria-label="Zmazať">✕</button></div>`).join('');
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">${PH.id?'Upraviť lekciu':'Nová lekcia'}</h1></div>
   <p class="note" style="text-align:left">Skontroluj slovíčka, oprav chyby a zbytočné zmaž. Nad 12 slovíčok sa lekcia rozdelí na viac častí.</p>
-  <input class="in" id="ptitle" value="${escH(PH.title)}" placeholder="Názov lekcie" oninput="PH.title=this.value" maxlength="30">
+  ${room.length?`<div class="q" style="text-align:left;font-size:17px;margin:14px 0 0">Kam uložiť?</div>
+  <select class="in" onchange="PH.dest=this.value;renderEditor()"><option value=""${PH.dest?'':' selected'}>➕ Nová lekcia</option>${room.map(c=>`<option value="${escH(c.id)}"${c.id===PH.dest?' selected':''}>${escH(c.i+' '+c.n)} (${c.w.length} ${c.w.length<5?'slovíčka':'slovíčok'})</option>`).join('')}</select>`:''}
+  ${target?'':`<input class="in" id="ptitle" value="${escH(PH.title)}" placeholder="Názov lekcie" oninput="PH.title=this.value" maxlength="30">`}
   <div class="wlist">${rows}</div>
   <button class="btn" style="background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:5px" onclick="PH.words.push({en:'',sk:'',emoji:''});renderEditor()">➕ Pridať slovíčko</button>
-  <button class="btn ok next" onclick="ownSave()">💾 Uložiť lekciu (${PH.words.length} ${PH.words.length===1?'slovíčko':PH.words.length<5?'slovíčka':'slovíčok'})</button>
+  <button class="btn ok next" onclick="ownSave()">💾 ${target?'Pridať do lekcie':'Uložiť lekciu'} (${PH.words.length} ${PH.words.length===1?'slovíčko':PH.words.length<5?'slovíčka':'slovíčok'})</button>
   ${PH.id?'<button class="btn bad" id="pdel" onclick="ownDelete(this)">🗑️ Zmazať lekciu</button>':''}
   <p class="note" id="pmsg"></p>`}
 function ownSave(){
   const words=PH.words.map(w=>({en:cleanTxt(w.en),sk:cleanTxt(w.sk),emoji:cleanEmoji(w.emoji)})).filter(w=>w.en&&w.sk);
   const seen=new Set(),uniq=words.filter(w=>{const k=w.en.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
-  if(uniq.length<3){$('#pmsg').textContent='Lekcia potrebuje aspoň 3 slovíčka s anglickým aj slovenským prekladom.';return}
-  const title=cleanTxt(PH.title)||'Moje slovíčka';S.custom=S.custom||[];
+  S.custom=S.custom||[];
+  // adding to an existing lesson: its words first, then the new ones (no duplicates); it is then saved like an edit
+  const target=!PH.id&&PH.dest?S.custom.find(c=>c.id===PH.dest):null;
+  if(target){if(!uniq.length){$('#pmsg').textContent='Doplň aspoň jedno slovíčko po anglicky aj po slovensky.';return}
+    const old=target.w.map(w=>({en:w[0],sk:w[1],emoji:w[2]||''})).filter(w=>!seen.has(w.en.toLowerCase()));
+    uniq.unshift(...old)}
+  const pid=target?target.id:PH.id,ptitle=target?target.n:PH.title,picon=target?target.i:PH.icon;
+  if(uniq.length<3){$('#pmsg').textContent='Lekcia potrebuje aspoň 3 slovíčka s anglickým aj slovenským prekladom. Pár slovíčok môžeš pridať do lekcie, ktorú už máš.';return}
+  const parts0=Math.ceil(uniq.length/12),grow=parts0-(pid?1:0);
+  if(grow>0&&S.custom.length+grow>OWN_MAX){$('#pmsg').textContent='Máš už '+S.custom.length+' vlastných lekcií (najviac '+OWN_MAX+'). Pridaj slovíčka do lekcie, ktorú už máš, alebo starú lekciu zmaž.';return}
+  const title=cleanTxt(ptitle)||'Moje slovíčka';
   const parts=Math.ceil(uniq.length/12),size=Math.ceil(uniq.length/parts),made=[];
   for(let k=0;k<parts;k++){const w=uniq.slice(k*size,(k+1)*size).map(x=>x.emoji?[x.en,x.sk,x.emoji]:[x.en,x.sk]);
-    made.push({id:(k===0&&PH.id)||(Date.now().toString(36)+k),n:title+(parts>1?' '+(k+1):''),i:PH.icon||'📷',w})}
-  if(PH.id){const at=S.custom.findIndex(c=>c.id===PH.id);S.custom.splice(at<0?S.custom.length:at,at<0?0:1,...made)}else S.custom.push(...made);
-  save();PH=null;home();SFX.win();burst(70);toast(parts>1?'🎉 Vytvorili sa '+parts+' lekcie!':'🎉 Lekcia je uložená!')}
+    made.push({id:(k===0&&pid)||(Date.now().toString(36)+k),n:title+(parts>1?' '+(k+1):''),i:picon||'📷',w})}
+  if(pid){const at=S.custom.findIndex(c=>c.id===pid);S.custom.splice(at<0?S.custom.length:at,at<0?0:1,...made)}else S.custom.push(...made);
+  const added=!!target;save();PH=null;home();SFX.win();burst(70);toast(added?'🎉 Slovíčka sú pridané do lekcie '+title+'!':parts>1?'🎉 Vytvorili sa '+parts+' lekcie!':'🎉 Lekcia je uložená!')}
 function editOwn(id){const c=(S.custom||[]).find(x=>x.id===id);if(!c)return;
   ownEditor({title:c.n,icon:c.i,words:c.w.map(w=>({en:w[0],sk:w[1],emoji:w[2]||''}))},id)}
 function ownDelete(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Naozaj zmazať? Klepni ešte raz';return}
