@@ -129,6 +129,12 @@ label.btn{cursor:pointer}
 .wrow{display:grid;grid-template-columns:28px 1fr 1fr auto 32px;gap:6px;align-items:center}
 .in.sug{background:var(--okbg);border-color:var(--ok);font-style:italic}
 .wrow.bad .in{border-color:var(--bad)}
+.chk{position:fixed;inset:0;z-index:40;background:rgba(28,20,66,.55);display:grid;place-items:center;padding:20px}
+.chk>div{background:var(--card);border-radius:22px;padding:22px 24px;text-align:center;max-width:300px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:800;font-size:18px}
+.chk small{display:block;color:var(--mut);font-weight:700;font-size:14px;margin-top:6px}
+.chk .sp{width:46px;height:46px;margin:0 auto 12px;border:5px solid var(--line);border-top-color:#6b4bd8;border-radius:50%;animation:chkspin .9s linear infinite}
+@keyframes chkspin{to{transform:rotate(360deg)}}
+#pmsg:not(:empty){background:var(--badbg);color:var(--bad);border-radius:14px;padding:10px 12px;font-weight:700}
 .gsug{grid-column:1/-1;margin:-2px 0 6px 34px;font-size:13px;font-weight:700;color:var(--bad);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gsug img{width:18px;height:18px}
 .gsug button{border:2px solid var(--ok);background:var(--okbg);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-weight:800;cursor:pointer}
 .wok{border:0;border-radius:10px;background:var(--ok);color:#fff;font-weight:900;font-size:16px;padding:8px 9px;cursor:pointer;box-shadow:0 3px 0 #3f8f32}.wok[hidden]{display:none}
@@ -1148,13 +1154,17 @@ async function ownSave(){
   if(PH.words.some(w=>w.sug&&w.en&&w.sk)){$('#pmsg').textContent='Potvrď preklady zelenými tlačidlami ✓ alebo ich oprav.';const k=PH.words.findIndex(w=>w.sug);const r=$('#wr'+k);if(r)r.scrollIntoView({block:'center'});return}
   // owner: no wrong translation may get in - every pair is checked with Google Translate (words the app knows pass)
   const todo=PH.words.map((w,k)=>({w,k})).filter(({w})=>cleanTxt(w.en)&&cleanTxt(w.sk)&&!w.gok&&!(knownWord(w.en,'en')&&nrm(knownWord(w.en,'en').to)===nrm(w.sk)));
-  if(todo.length){CHECKING=true;const m=$('#pmsg');m.textContent='🔎 Overujem preklady v Google Prekladači…';
+  if(todo.length){CHECKING=true;const m=$('#pmsg');m.textContent='';
+    // owner: the small note at the bottom was easy to miss - a clear window in the middle while checking
+    const ov=document.createElement('div');ov.className='chk';ov.innerHTML=`<div><div class="sp"></div>🔎 Overujem preklady…<small>Google Prekladač kontroluje ${todo.length===1?'1 slovíčko':todo.length<5?todo.length+' slovíčka':todo.length+' slovíčok'}. Chvíľku počkaj.</small></div>`;document.body.appendChild(ov);
     const ens=todo.map(x=>cleanTxt(x.w.en)),sks=todo.map(x=>cleanTxt(x.w.sk));
-    let g1=await gTr(ens,'en'),g2=g1?await gTr(sks,'sk'):null;
-    if(!g1){g1=[];g2=[];for(const t of todo){const r=await translate(t.w.en,'en'),q=await translate(t.w.sk,'sk');g1.push(r&&r.to||'');g2.push(q&&q.to||'')}}
-    CHECKING=false;if(!PH)return;
+    let g1=null,g2=null;
+    try{g1=await gTr(ens,'en');g2=g1?await gTr(sks,'sk'):null;
+      if(!g1||!g2){g1=[];g2=[];for(const t of todo){const r=await translate(t.w.en,'en'),q=await translate(t.w.sk,'sk');g1.push(r&&r.to||'');g2.push(q&&q.to||'')}}}
+    catch(e){g1=todo.map(()=>'');g2=todo.map(()=>'')}
+    CHECKING=false;ov.remove();if(!PH)return;
     const unchecked=todo.filter((t,j)=>!g1[j]&&!g2[j]);
-    if(unchecked.length===todo.length){m.textContent='Preklady sa nepodarilo overiť (chýba internet?). Skús to o chvíľu znova.';return}
+    if(unchecked.length===todo.length){m.textContent='Preklady sa nepodarilo overiť (chýba internet?). Skús to o chvíľu znova.';m.scrollIntoView({block:'center'});return}
     let bad=0;todo.forEach((t,j)=>{if(!g1[j]&&!g2[j])return;if(pairOk(t.w.en,t.w.sk,g1[j],g2[j]))t.w.gok=1;else{t.w.bad={sk:cleanTxt(g1[j]),en:cleanTxt(g2[j])};bad++}});
     if(bad||unchecked.length){renderEditor();$('#pmsg').textContent=bad?`Google prekladá ${bad===1?'1 slovíčko':bad+' slovíčka'} inak – oprav ich alebo použi návrh.`:'Niektoré preklady sa nepodarilo overiť. Skús Uložiť znova.';
       const k=PH.words.findIndex(w=>w.bad);const r=$('#wr'+(k<0?0:k));if(r)r.scrollIntoView({block:'center'});return}}
