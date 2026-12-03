@@ -191,7 +191,7 @@ img.e3.pic.sm{width:80px;height:80px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink)}.chip.on{border-color:var(--acc);background:var(--acc);color:#fff}
 .icons{display:flex;gap:8px;flex-wrap:wrap}
 .icb{width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;font-size:28px;padding:0}.icb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.icb img{width:36px;height:36px}
-.place{display:grid;gap:8px}
+.place{display:grid;gap:8px}.place.two{grid-template-columns:1fr 1fr}.place.two .pl{flex-direction:column;text-align:center;gap:4px;padding:10px 6px}.place.two .pl img{width:40px;height:40px}
 .pl{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);border-radius:14px;padding:9px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .pl.on{border-color:var(--ok);background:var(--okbg)}.pl:disabled{opacity:.45}.pl img{width:30px;height:30px}.pl b{display:block;font-size:15px}.pl small{color:var(--mut);font-weight:600;font-size:13px}
 .wrow .em img{width:26px;height:26px}
@@ -1051,7 +1051,6 @@ function ownEditor(lesson,editId){
   PH.sug=[...new Set([PH.title,two,'Slovíčka zo školy'].filter(Boolean))];
   if(!PH.title)PH.title=PH.sug[0]||'Slovíčka zo školy';
   PH.icons=[...new Set([PH.icon].concat(ws.map(w=>w.emoji)).filter(Boolean))].slice(0,10);
-  if(!editId&&(S.custom||[]).length>=OWN_MAX&&roomy().length)PH.place='add:'+roomy()[roomy().length-1].id;
   renderEditor();
 }
 // own lessons that can take more words (under 12)
@@ -1062,13 +1061,9 @@ function renderEditor(){
     <input class="in sm" value="${escH(w.en)}" placeholder="anglicky" oninput="PH.words[${k}].en=this.value">
     <input class="in sm" value="${escH(w.sk)}" placeholder="slovensky" oninput="PH.words[${k}].sk=this.value">
     <button class="x" onclick="PH.words.splice(${k},1);renderEditor()" aria-label="Zmazať">✕</button></div>`).join('');
-  const pl=(v,ic,b,sm,dis)=>`<button class="pl${PH.place===v?' on':''}" ${dis?'disabled':''} onclick="PH.place='${v}';renderEditor()"><span>${emo(ic)}</span><span><b>${b}</b><small>${sm}</small></span></button>`;
-  const place=isNew?`<div class="q eh">Kam s novými slovíčkami?</div><div class="place">
-    ${pl('now','🏰','Do hradu hneď','nová izba na poschodí, kde práve si',full)}
-    ${pl('end','🏰','Do hradu na koniec','nová izba až za ostatnými',full)}
-    ${pl('lib','📚','Len do Kúzelnej knižnice','mimo hradu, hrá sa z knižnice',full)}
-    ${roomy().map(c=>pl('add:'+c.id,c.i||'📷','Pridať do knihy „'+escH(c.n)+'“',`má ${c.w.length} ${c.w.length<5?'slovíčka':'slovíčok'}, zmestí sa ešte ${12-c.w.length}`)).join('')}
-    ${full?`<p class="note" style="color:var(--bad);margin:2px 0">Knižnica je plná (${OWN_MAX} kníh): slovíčka pridaj do niektorej knihy.</p>`:''}</div>`:'';
+  const pl=(v,ic,b,sm)=>`<button class="pl${PH.place===v?' on':''}" onclick="PH.place='${v}';renderEditor()"><span>${emo(ic)}</span><span><b>${b}</b><small>${sm}</small></span></button>`;
+  const place=isNew?`<div class="q eh">Kam s novými slovíčkami?</div><div class="place two">${pl('now','🏰','Hneď do hry','izba na tvojom poschodí')}${pl('lib','📚','Do knižnice','mimo hradu')}</div>
+    ${full?`<p class="note" style="color:var(--bad);margin:6px 0 0">Knižnica je plná (${OWN_MAX} kníh): staršiu knihu najprv zmaž.</p>`:''}`:'';
   const head=target?`<div class="eh-book">${emo(target.i||'📷')}<b>${escH(target.n)}</b></div>`:`<div class="eh-row"><div class="eh-ic">${emo(PH.icon)}</div>
     <input class="in" id="ptitle" value="${escH(PH.title)}" placeholder="Názov knihy" oninput="PH.title=this.value" maxlength="30"></div>
     ${isNew&&PH.sug.length>1?`<div class="chips">${PH.sug.map((t,k)=>`<button class="chip${t===PH.title?' on':''}" onclick="PH.title=PH.sug[${k}];renderEditor()">${escH(t)}</button>`).join('')}</div>`:''}
