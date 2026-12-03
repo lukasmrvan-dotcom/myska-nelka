@@ -170,6 +170,27 @@ img.e3.pic.sm{width:80px;height:80px}
 .sn-pad button{border:0;border-radius:16px;font-size:24px;color:#fff;background:linear-gradient(180deg,#7cc8ff,#3d8ef0);box-shadow:0 5px 0 #2766b8;cursor:pointer}
 .sn-pad button:active{transform:translateY(3px);box-shadow:0 2px 0 #2766b8}
 .sn-pad button:nth-child(1){grid-column:2;grid-row:1}.sn-pad button:nth-child(2){grid-column:1;grid-row:2}.sn-pad button:nth-child(3){grid-column:3;grid-row:2}.sn-pad button:nth-child(4){grid-column:2;grid-row:2}
+/* ---- Kúzelná knižnica ---- */
+.lib{margin:22px 0 6px;border-radius:26px;padding:14px 12px 10px;background:linear-gradient(#3b2c72,#2a1f57);box-shadow:0 14px 30px #2a1d6344,inset 0 1px 0 #ffffff25;color:#fff}
+.lib-h{display:flex;align-items:center;gap:12px;margin:0 4px 6px}.lib-h .li img{width:48px;height:48px;filter:drop-shadow(0 5px 4px #0006)}
+.lib-h b{display:block;font-size:19px;color:#ffe08a}.lib-h small{font-weight:700;font-size:13px;color:#d4c6ff}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 8px 0;align-items:end}
+.plank{height:14px;margin:0 -2px 6px;border-radius:4px;background:linear-gradient(#a8703f,#7a4a26);box-shadow:0 6px 8px #0006,inset 0 2px 0 #c9925e}
+.bk-w{position:relative}
+.book{position:relative;width:100%;height:158px;border:0;border-radius:5px 14px 14px 5px;padding:10px 6px 8px 16px;font:inherit;color:#fff;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
+ background:linear-gradient(90deg,#00000038 0 9px,#ffffff30 9px 11px,transparent 11px),linear-gradient(160deg,var(--a),var(--b));
+ box-shadow:inset -5px 0 0 #ffffff30,inset 0 -4px 0 #00000025,5px 6px 0 #0000004d}
+.book:active{transform:translateY(3px)}
+.book .ic{font-size:38px;line-height:1.1}.book .ic img{width:46px;height:46px;filter:drop-shadow(0 5px 4px #0005)}
+.book b{font-size:13px;line-height:1.2;text-shadow:0 1px 0 #0004;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.book .st{display:flex;gap:1px}.book .st img{width:14px;height:14px}.book .st img.off{filter:grayscale(1) brightness(1.7);opacity:.45}
+.book.gold{--a:#ffe58a!important;--b:#e0a52a!important;color:#4a3200}.book.gold b{text-shadow:none}
+.book.gold::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,transparent 30%,#ffffff70 45%,transparent 60%);background-size:250% 100%;animation:shine 2.6s ease-in-out infinite}
+@keyframes shine{0%{background-position:120% 0}100%{background-position:-60% 0}}
+.book.add{background:transparent;border:2px dashed #8f7fd0;box-shadow:none;color:#d4c6ff;padding-left:6px}
+.bk-ed{position:absolute;top:-8px;right:-6px;width:30px;height:30px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 6px #0004;font-size:13px;cursor:pointer;padding:0}
+@media(prefers-reduced-motion:reduce){.book.gold::after{animation:none}}
 #ceremony.c3d{padding:0;justify-content:flex-end;background:#1a1238}
 #ceremony .cer3d{position:absolute;inset:0}#ceremony .cer3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 #ceremony .cer-txt{position:relative;z-index:2;padding:16px 20px 28px;width:100%;max-width:460px;opacity:0;transform:translateY(20px);transition:opacity .5s,transform .5s;pointer-events:none;
@@ -428,7 +449,7 @@ const lk=i=>{const l=LS()[i];return l?l.key:i};
 // ---- The enchanted castle: 6 floors x 3 rooms (the 18 topics of T, in order). A lesson passed (1+ star) = that
 // room's key; 3 keys open the floor's door (S.open = doors opened so far), which unlocks the next floor and gives a
 // reward the child's friend can wear (S.wear). The top floor's door is the castle's treasure.
-const FLOORS=[{n:'Vstupná brána',i:'🏰'},{n:'Sála zrkadiel',i:'🪞'},{n:'Knižnica kúziel',i:'📚'},{n:'Hodinová komnata',i:'🕰️'},{n:'Zelená záhrada',i:'🌿'},{n:'Hviezdna veža',i:'⭐'}];
+const FLOORS=[{n:'Vstupná brána',i:'🏰'},{n:'Sála zrkadiel',i:'🪞'},{n:'Učebňa kúziel',i:'🎒'},{n:'Hodinová komnata',i:'🕰️'},{n:'Zelená záhrada',i:'🌿'},{n:'Hviezdna veža',i:'⭐'}];
 const ITEMS=[{id:'hat',n:'čarovný klobúk',e:'🎩'},{id:'glasses',n:'okuliare',e:'👓'},{id:'bow',n:'mašľa',e:'🎀'},{id:'scarf',n:'šál',e:'🧣'},{id:'crown',n:'korunka',e:'👑'},{id:'cape',n:'hviezdny plášť',e:'✨'}];
 const floorOf=i=>Math.floor(i/3);
 const opened=()=>Math.min(FLOORS.length,S.open|0);
@@ -581,19 +602,26 @@ function openDoor(f){
     }});
 }
 function ceremonyDone(){const d=document.getElementById('ceremony');if(d)d.remove();home();scrollTo(0,0)}
+// ---- Kúzelná knižnica: the child's own lessons from photos as magic books on shelves (3 per shelf);
+// a book with 3 stars turns gold; the last place on the shelves is the "new book from a photo" button ----
+const BOOKC=[['#ff8a9a','#e2456c'],['#7cc8ff','#2f7fe0'],['#9be38a','#3ea653'],['#c3a6ff','#7a4bd8'],['#7fe3d6','#1fa79a'],['#ffc27a','#ef8a1f']];
+function libraryHtml(){
+  const own=LS().slice(T.length),n=own.length;
+  const book=(t,k)=>{const i=T.length+k,st=S.stars[lk(i)]||0,gold=st>=3,c=BOOKC[k%BOOKC.length];
+    return `<div class="bk-w"><button class="book${gold?' gold':''}" style="--a:${c[0]};--b:${c[1]}" onclick="start(${i})"><span class="ic">${emo(t.i)}</span><b>${escH(t.n)}</b><span class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</span></button>
+      <button class="bk-ed" onclick="editOwn('${t.cid}')" aria-label="Upraviť knihu">✏️</button></div>`};
+  const add=n<OWN_MAX?`<div class="bk-w"><button class="book add" onclick="photoStart()"><span class="ic">${emo('📷')}</span><b>Nová kniha z fotky</b><span class="st" style="font-size:11px">odfoť slovíčka</span></button></div>`:'';
+  const items=own.map(book);if(add)items.push(add);
+  const rows=[];for(let k=0;k<items.length;k+=3)rows.push(`<div class="shelf">${items.slice(k,k+3).join('')}</div><div class="plank"></div>`);
+  return `<div class="lib"><div class="lib-h"><span class="li">${emo('📚')}</span><span><b>Kúzelná knižnica</b><small>${n?`${n} ${n===1?'kniha':n<5?'knihy':'kníh'} s tvojimi slovíčkami`:'Odfoť slovíčka zo školy a Iskrík z nich vyčaruje knihu'}${n>=OWN_MAX?' · polička je plná':''}</small></span></div>${rows.join('')}</div>`}
 function home(){
   L=null;setOpen=false;petOpen=false;
   if(pendingUpdate&&NB&&NB.applyUpdate){pendingUpdate=false;NB.applyUpdate();return}
   if(!authorized())return gate();
   if(!S.avOk)return avPick();
   app.innerHTML=`<div class="top"><h1 class="pt">${avFaceImg()}${escH(childName())}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
-  ${photoHomeCard()}${(()=>{const all=LS(),tile=(t,i)=>{const s=S.stars[lk(i)]||0;return `<div class="tw-wrap"><button class="tile${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${t.i}</div><b>${t.cid?'':(i+1)+'. '}${t.n}</b>${t.sk?`<small>${t.sk}</small>`:''}<div class="st">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div></button>${t.cid?`<button class="edit" onclick="editOwn('${t.cid}')" aria-label="Upraviť lekciu">✏️</button>`:''}</div>`};
-    const n=all.length-T.length,open=S.ownOpen!==false||!n;
-    return `${castleHtml()}
-  <button class="own-h" onclick="S.ownOpen=!(S.ownOpen!==false);save();home()" ${n?'':'disabled'}><span>📷 Moje lekcie <small>(${n}${n>=OWN_MAX?' – plné':''})</small></span><span>${n?(open?'▲':'▼'):''}</span></button>
-  <div class="grid">${open?all.slice(T.length).map((t,k)=>tile(t,T.length+k)).join(''):''}
-  <button class="tile add" onclick="photoStart()"><div class="ic">📷</div><b>Nová lekcia z fotky</b><div class="st" style="font-size:13px;letter-spacing:0">odfoť slovíčka</div></button></div>`})()}
-  <p class="note">Za každú zvládnutú izbu dostaneš kľúčik. Tri kľúčiky otvoria čarovné dvere na ďalšie poschodie. Vlastné lekcie si vytvoríš z fotky.</p>`;
+  ${photoHomeCard()}${castleHtml()}${libraryHtml()}
+  <p class="note">Za každú zvládnutú izbu dostaneš kľúčik. Tri kľúčiky otvoria čarovné dvere na ďalšie poschodie. V Kúzelnej knižnici sú knihy so slovíčkami, ktoré si odfotíš.</p>`;
   castleStage();
 }
 
