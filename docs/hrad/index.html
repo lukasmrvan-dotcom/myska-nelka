@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Myška Nelka – Začarovaný hrad</title>
+<title>Začarovaný hrad</title>
 <!-- Začarovaný hrad: new app built from a copy of ../index.html (v29). Runs in the browser at /myska-nelka/hrad/;
      it keeps its own data (key nelka-hrad), so it never touches the installed app. -->
 <style>
@@ -56,6 +56,12 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 #intro .go{width:auto;padding:14px 38px;margin-top:18px;opacity:0;animation:fadeUp .5s 4s forwards,pulse 1.2s 4.6s ease-in-out infinite}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes pulse{50%{transform:scale(1.06)}}
+.mic{display:grid;place-items:center;margin:12px auto 6px;width:104px;height:104px;border-radius:50%;border:0;cursor:pointer;font-size:46px;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ff8a8a,#e5484d 70%);box-shadow:0 6px 0 #a8282d,0 10px 24px #e5484d55}
+.mic.on{animation:micp 1s ease-in-out infinite;background:radial-gradient(circle at 35% 30%,#ffb0b0,#ff3b3b 70%)}
+@keyframes micp{50%{box-shadow:0 6px 0 #a8282d,0 0 0 16px #e5484d33}}
+.saymsg{text-align:center;font-weight:800;color:var(--mut);min-height:24px;margin:4px 0}
+.skipb{display:block;margin:6px auto 0;background:none;border:0;color:var(--mut);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .walker{animation:walkin 2.1s cubic-bezier(.25,.6,.35,1) forwards}
 @keyframes walkin{from{transform:translateX(-300px)}to{transform:translateX(0)}}
 .bob{animation:bob .3s ease-in-out 7 alternate,hop .6s 2.2s ease-out}
@@ -759,6 +765,8 @@ function settings(){
   <div class="seg">${seg('acc','GB','🇬🇧 Britský')}${seg('acc','US','🇺🇸 Americký')}</div>
   <div class="q" style="text-align:left;font-size:19px">Rýchlosť</div>
   <div class="seg">${seg('slow',true,'🐢 Pomaly')}${seg('slow',false,'🐇 Normálne')}</div>
+  ${SRC?`<div class="q" style="text-align:left;font-size:19px">Opakovanie nahlas (mikrofón)</div>
+  <div class="seg"><button class="opt${S.say!==false?' sel':''}" onclick="S.noMic=0;setOpt('say',true)">🎤 Zapnuté</button><button class="opt${S.say===false?' sel':''}" onclick="setOpt('say',false)">🔇 Vypnuté</button></div>`:''}
   <div class="q" style="text-align:left;font-size:19px">Zvukové efekty</div>
   <div class="seg">${seg('sfx',true,'🔔 Zapnuté')}${seg('sfx',false,'🔕 Vypnuté')}</div>
   <div class="q" style="text-align:left;font-size:19px">Úvodná animácia</div>
@@ -796,8 +804,8 @@ function setOpt(k,v){S[k]=v;save();settings();if(k==='sfx'&&v)SFX.ok();if(k==='v
 
 function start(i){
   if(!roomOpen(i)){toast('🔒 Táto izba je ešte zamknutá.');return home()}
-  const t=LS()[i],kinds=['pic','en2sk','listen','sk2en','type'];
-  let ws=sh(t.w);while(ws.length<10)ws=ws.concat(sh(t.w));ws=ws.slice(0,10);ws=ws.map((w,k)=>kinds[k%5]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%5]]);
+  const t=LS()[i],kinds=sayOn()?['pic','en2sk','say','listen','sk2en','type']:['pic','en2sk','listen','sk2en','type'],nk=kinds.length;
+  let ws=sh(t.w);while(ws.length<10)ws=ws.concat(sh(t.w));ws=ws.slice(0,10);ws=ws.map((w,k)=>kinds[k%nk]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%nk]]);
   L={i,hearts:3,done:0,total:10,miss:0,combo:0,q:ws.map(x=>({w:x[0],k:x[1]})),sel:null};
   SFX.go();const tok=L;setTimeout(()=>{if(L===tok&&L.done===0&&L.q[0].k!=='listen')speak(t.n.replace(/^\d+\s*/,'').replace('’',"'"))},450);
   show();
@@ -812,13 +820,58 @@ function show(){
   if(q.k==='en2sk'){body=`<div class="q">Ako sa povie po slovensky?</div><div class="word">${w[0]}</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(1);ans=w[1]}
   if(q.k==='sk2en'){body=`<div class="q">Ako sa povie po anglicky?</div><div class="word">${w[1]}</div><div class="big" style="font-size:56px">${emo(w[2]||'','pic sm')}</div>`;opts=pick(0);ans=w[0]}
   if(q.k==='listen'){body=`<div class="q">Počúvaj a vyber slovo</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(0);ans=w[0];setTimeout(()=>speak(w[0]),300)}
+  if(q.k==='say'&&!sayOn())q.k='listen';
+  if(q.k==='say'){body=`<div class="q">Zopakuj nahlas po anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic sm')}</div>
+    <div class="word">${escH(w[0])}</div><button class="spk sm" style="margin:0 auto" onclick="speak('${w[0].replace(/'/g,"\\'")}')">🔊</button>
+    <button class="mic" id="mic" onclick="sayListen()" aria-label="Povedz slovo">🎤</button><div class="saymsg" id="saymsg">Ťukni na mikrofón a povedz slovo</div>
+    <button class="skipb" id="sayskip" onclick="sayDone(false)">Teraz nemôžem hovoriť</button>`;ans=w[0];L.sayTry=0;setTimeout(()=>speak(w[0]),350)}
   if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic')}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
   <div id="fb"></div><button class="btn" id="go" ${opts?'disabled':''} onclick="check()">Skontrolovať</button>`;
-  if(!opts){const e=$('#ti');e.addEventListener('keydown',k=>{if(k.key==='Enter')check()});setTimeout(()=>{try{e.focus({preventScroll:true})}catch(x){}},300)}
+  if(q.k==='say')$('#go').style.display='none';
+  if(q.k==='type'){const e=$('#ti');e.addEventListener('keydown',k=>{if(k.key==='Enter')check()});setTimeout(()=>{try{e.focus({preventScroll:true})}catch(x){}},300)}
 }
+
+// ---- Say it aloud: Iskrík says the word, the child repeats it (browser speech recognition). Owner: generous - every
+// voice and accent differs, so close is enough; it never costs a clover; after 3 tries the lesson simply goes on. ----
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
+const sayOn=()=>!!SRC&&S.say!==false&&!S.noMic;
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const sNorm=x=>String(x||'').toLowerCase().replace(/\b(\d{1,2})\b/g,(m,d)=>NUMW[+d]||m).replace(/[’'`]/g,'').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const simW=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+// a rough sound key: similar consonants together, vowels dropped after the first letter
+const sKey=x=>x.replace(/ph/g,'f').replace(/th/g,'t').replace(/ck|q/g,'k').replace(/[bp]/g,'p').replace(/[dt]/g,'t').replace(/[gkc]/g,'k').replace(/[vfw]/g,'f').replace(/[szx]/g,'s').replace(/(.)(?=.*)/,'$1').replace(/(?!^)[aeiouyh]/g,'').replace(/(.)\1+/g,'$1');
+function sayMatch(target,alts){const t=sNorm(target).replace(/^(the|a|an|to) /,''),tj=t.replace(/ /g,'');if(!t)return true;
+  return alts.some(a=>{a=sNorm(a);if(!a)return false;const aj=a.replace(/ /g,'');
+    if(a===t||aj===tj||(' '+a+' ').includes(' '+t+' '))return true;
+    const lim=tj.length<=3?.6:tj.length<=6?.62:.68;
+    if(simW(aj,tj)>=lim)return true;
+    if(a.split(' ').some(x=>simW(x,tj)>=lim||(x.length>1&&sKey(x)===sKey(tj))))return true;
+    return sKey(aj)===sKey(tj)})}
+function sayMsg(t){const m=$('#saymsg');if(m)m.textContent=t}
+function sayListen(){if(!L||L.locked||!SRC)return;const q=L.q[0];if(!q||q.k!=='say')return;
+  try{speechSynthesis.cancel()}catch(e){}
+  if(REC){try{REC.abort()}catch(e){}REC=null}
+  const r=new SRC();REC=r;r.lang=S.acc==='US'?'en-US':'en-GB';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;
+  const mic=$('#mic');if(mic)mic.classList.add('on');sayMsg('Počúvam… povedz slovo');let got=false;
+  r.onresult=e=>{got=true;const res=e.results[0],alts=[...res].map(x=>x.transcript);
+    if(sayMatch(q.w[0],alts))return sayDone(true);
+    L.sayTry=(L.sayTry|0)+1;SFX.tick(1);
+    if(L.sayTry>=3)return sayDone(false,'Dobrý pokus! Ideme ďalej. 💪');
+    sayMsg(`Počul som „${alts[0]||'…'}“. Skús ešte raz 🙂`);setTimeout(()=>speak(q.w[0]),300)};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.noMic=1;save();sayMsg('Mikrofón nie je povolený. Pokračujeme bez hovorenia.');setTimeout(()=>sayDone(false,'Hovorenie je vypnuté (mikrofón nie je povolený).'),1200)}
+    else if(e.error==='no-speech')sayMsg('Nepočul som ťa. Ťukni a povedz to nahlas 🙂');
+    else if(e.error!=='aborted')sayMsg('Niečo sa nepodarilo. Skús ešte raz.')};
+  r.onend=()=>{const m=$('#mic');if(m)m.classList.remove('on');if(REC===r)REC=null;if(!got&&$('#saymsg')&&/Počúvam/.test($('#saymsg').textContent))sayMsg('Ťukni na mikrofón a povedz slovo')};
+  try{r.start()}catch(e){sayMsg('Mikrofón sa nepodarilo zapnúť.')}}
+// done: right = like a right answer; skipped = goes on without losing a clover
+function sayDone(ok,note){if(!L||L.locked)return;if(REC){try{REC.abort()}catch(e){}REC=null}
+  const sk=$('#sayskip');if(sk)sk.remove();const m=$('#mic');if(m){m.classList.remove('on');m.disabled=true}
+  sayMsg('');L.sayNote=ok?`Výborne! ${av().g==='m'?'Povedal':'Povedala'} si to správne! 🎤`:note||'Nevadí, ideme ďalej.';if(!ok)L.combo=0;check();if(!ok)L.combo=0}
 
 function choose(b){if(L.locked)return;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');L.sel=b.textContent;$('#go').disabled=false}
 
@@ -827,6 +880,7 @@ function check(){
   if(L.locked){L.locked=false;return next()}
   const q=L.q[0];let val=L.sel;
   if(q.k==='type')val=$('#ti').value.trim().toLowerCase();
+  if(q.k==='say')val=L.ans;
   if(!val)return;
   const nz=x=>String(x).replace(/[’‘]/g,"'").trim().toLowerCase(),ok=nz(val)===nz(L.ans);
   L.locked=true;
@@ -836,8 +890,8 @@ function check(){
     if(L.combo>=3&&L.combo%2===1){SFX.combo();comboBanner('🔥 '+L.combo+' za sebou!')}else SFX.ok()}
   else{L.hearts--;L.miss++;L.q.push(L.q.shift());L.combo=0;SFX.bad()}
   setTimeout(()=>speak(q.w[0]),ok?450:350);
-  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${ok?PRAISE[Math.random()*PRAISE.length|0]:'Správna odpoveď: '+L.ans}</div>`;
-  go.textContent='Pokračovať';go.className='btn '+(ok?'ok':'bad');go.disabled=false;
+  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}">${L.sayNote||(ok?PRAISE[Math.random()*PRAISE.length|0]:'Správna odpoveď: '+L.ans)}</div>`;L.sayNote='';
+  go.textContent='Pokračovať';go.className='btn '+(ok?'ok':'bad');go.disabled=false;go.style.display='';
 }
 
 function next(){if(L.hearts<=0)return end(false);show()}
@@ -1098,7 +1152,7 @@ function notice(text,btn,act){noticeHide();const d=document.createElement('div')
 function noticeHide(){const d=document.getElementById('notice');if(d)d.remove()}
 function photoHomeCard(){
   if(S.phReady)return `<button class="btn ok" style="margin:6px 0 10px" onclick="photoOpen()">🎉 Lekcia z fotky je hotová – otvoriť</button>`;
-  if(S.phJob)return `<p class="note" style="margin:4px 0 10px;font-size:15px;font-weight:700">📷 Nelka číta tvoju fotku… dám ti vedieť, keď bude hotová.</p>`;
+  if(S.phJob)return `<p class="note" style="margin:4px 0 10px;font-size:15px;font-weight:700">📷 Iskrík číta tvoju fotku… dám ti vedieť, keď bude hotová.</p>`;
   return ''}
 // After a restart (or coming back to the app) ask the script whether the photo is done
 function photoResume(){if(S.phJob&&!PHFLY)photoPollSoon(1500)}
