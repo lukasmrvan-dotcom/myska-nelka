@@ -468,7 +468,7 @@ function castleStill(w,h){const key=['castle',opened(),JSON.stringify(av()),S.we
     const sc=new THREE.Scene();lights3(sc);const cam=new THREE.PerspectiveCamera(32,w/h,.1,100);const upd=buildCastle(sc,cam);upd(0);r.render(sc,cam);
     const url=r.domElement.toDataURL('image/png');free3(sc);r.setPixelRatio(oldPR);if(old.x)r.setSize(old.x,old.y,false);
     dbg('castle still',url.length);return SNAP[key]=url}catch(e){dbg('castle still failed',e);return ''}}
-function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)return;
+function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)return;el.querySelectorAll('img.still').forEach(x=>x.remove());
   const W=el.clientWidth||340,H=el.clientHeight||330,still=castleStill(W,H);
   if(still){const im=document.createElement('img');im.className='still';im.src=still;im.alt='';el.prepend(im)}else el.classList.add('no3d');
   const st=stage(el,buildCastle);if(!st)return;
@@ -1196,6 +1196,8 @@ function introDone(){
   if(!introOn)return;introOn=false;introTimers.forEach(clearTimeout);introTimers=[];
   const d=document.getElementById('intro');if(d){d.classList.add('out');setTimeout(()=>d.remove(),450)}
   const n=introNext;introNext=null;if(n)n();
+  // the intro borrowed the one 3D canvas from the castle on the home screen: give it back
+  setTimeout(()=>{if(!ST&&!introOn&&document.getElementById('hero3d'))castleStage()},500);
 }
 
 let wasUpdated=false;try{wasUpdated=!!(NB&&NB.justUpdated&&NB.justUpdated())}catch(e){}
