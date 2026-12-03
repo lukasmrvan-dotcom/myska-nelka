@@ -170,6 +170,20 @@ img.e3.pic.sm{width:80px;height:80px}
 .sn-pad button{border:0;border-radius:16px;font-size:24px;color:#fff;background:linear-gradient(180deg,#7cc8ff,#3d8ef0);box-shadow:0 5px 0 #2766b8;cursor:pointer}
 .sn-pad button:active{transform:translateY(3px);box-shadow:0 2px 0 #2766b8}
 .sn-pad button:nth-child(1){grid-column:2;grid-row:1}.sn-pad button:nth-child(2){grid-column:1;grid-row:2}.sn-pad button:nth-child(3){grid-column:3;grid-row:2}.sn-pad button:nth-child(4){grid-column:2;grid-row:2}
+/* ---- "Slovíčka zo školy" one-line card at the top ---- */
+.school{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;border:0;border-radius:16px;padding:7px 8px 7px 10px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;
+ background:var(--card);box-shadow:0 4px 0 var(--line),0 6px 14px #6b4bd81a}
+.school .si img{width:32px;height:32px;display:block}.school b{flex:1;font-size:16px}
+.school .go2{background:linear-gradient(180deg,#ffe27a,#f6b62e);box-shadow:0 3px 0 #c48a12;border-radius:12px;padding:7px 12px;font-weight:900;font-size:14px;color:#3b2500}
+.school.ready{box-shadow:0 0 0 2px #4fbf61,0 4px 0 #2f8f45}.school.busy{cursor:default}
+.school .sparkle{font-size:20px;animation:tw 1.2s ease-in-out infinite}
+/* ---- the spell (photo being read) ---- */
+.spell{text-align:center}.spell h1{white-space:normal;font-size:24px;margin:6px 0 4px}.spell p{color:var(--mut);font-weight:700;margin:4px 8px 6px;line-height:1.4}
+.spell3d{position:relative;height:360px;border-radius:26px;overflow:hidden;margin:4px 0 12px;background:radial-gradient(90% 80% at 50% 30%,#6a4fc9,#33236f 60%,#1c1442);box-shadow:0 14px 30px #2a1d6344}
+.spell3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}.spell3d .fb{display:none;height:100%;place-items:center}.spell3d.no3d .fb{display:grid}.spell3d .fb img{width:90px;height:90px}
+.book.magic{background:linear-gradient(160deg,#c3a6ff,#7a4bd8);animation:glowB 1.4s ease-in-out infinite;padding-left:6px}
+@keyframes glowB{50%{box-shadow:0 0 0 3px #ffe48a,0 0 24px #ffd34d,5px 6px 0 #0000004d}}
+.book.nb{animation:pop .6s cubic-bezier(.3,1.7,.5,1)}
 /* ---- Kúzelná knižnica ---- */
 .lib{margin:22px 0 6px;border-radius:26px;padding:14px 12px 10px;background:linear-gradient(#3b2c72,#2a1f57);box-shadow:0 14px 30px #2a1d6344,inset 0 1px 0 #ffffff25;color:#fff}
 .lib-h{display:flex;align-items:center;gap:12px;margin:0 4px 6px}.lib-h .li img{width:48px;height:48px;filter:drop-shadow(0 5px 4px #0006)}
@@ -608,10 +622,10 @@ const BOOKC=[['#ff8a9a','#e2456c'],['#7cc8ff','#2f7fe0'],['#9be38a','#3ea653'],[
 function libraryHtml(){
   const own=LS().slice(T.length),n=own.length;
   const book=(t,k)=>{const i=T.length+k,st=S.stars[lk(i)]||0,gold=st>=3,c=BOOKC[k%BOOKC.length];
-    return `<div class="bk-w"><button class="book${gold?' gold':''}" style="--a:${c[0]};--b:${c[1]}" onclick="start(${i})"><span class="ic">${emo(t.i)}</span><b>${escH(t.n)}</b><span class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</span></button>
+    return `<div class="bk-w"><button class="book${gold?' gold':''}${t.cid===S.newBook?' nb':''}" style="--a:${c[0]};--b:${c[1]}" onclick="start(${i})"><span class="ic">${emo(t.i)}</span><b>${escH(t.n)}</b><span class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</span></button>
       <button class="bk-ed" onclick="editOwn('${t.cid}')" aria-label="Upraviť knihu">✏️</button></div>`};
   const add=n<OWN_MAX?`<div class="bk-w"><button class="book add" onclick="photoStart()"><span class="ic">${emo('📷')}</span><b>Nová kniha z fotky</b><span class="st" style="font-size:11px">odfoť slovíčka</span></button></div>`:'';
-  const items=own.map(book);if(add)items.push(add);
+  const items=own.map(book);if(S.phJob||S.phReady)items.push(`<div class="bk-w"><button class="book magic" onclick="${S.phReady?'photoOpen()':"toast('✨ Iskrík ešte čaruje…')"}"><span class="ic">${emo('✨')}</span><b>${S.phReady?'Hotovo! Otvor ma':'Čaruje sa…'}</b><span></span></button></div>`);else if(add)items.push(add);
   const rows=[];for(let k=0;k<items.length;k+=3)rows.push(`<div class="shelf">${items.slice(k,k+3).join('')}</div><div class="plank"></div>`);
   return `<div class="lib"><div class="lib-h"><span class="li">${emo('📚')}</span><span><b>Kúzelná knižnica</b><small>${n?`${n} ${n===1?'kniha':n<5?'knihy':'kníh'} s tvojimi slovíčkami`:'Odfoť slovíčka zo školy a Iskrík z nich vyčaruje knihu'}${n>=OWN_MAX?' · polička je plná':''}</small></span></div>${rows.join('')}</div>`}
 function home(){
@@ -620,9 +634,11 @@ function home(){
   if(!authorized())return gate();
   if(!S.avOk)return avPick();
   app.innerHTML=`<div class="top"><h1 class="pt">${avFaceImg()}${escH(childName())}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
-  ${photoHomeCard()}${castleHtml()}${libraryHtml()}
+  ${schoolCard()}${castleHtml()}${libraryHtml()}
   <p class="note">Za každú zvládnutú izbu dostaneš kľúčik. Tri kľúčiky otvoria čarovné dvere na ďalšie poschodie. V Kúzelnej knižnici sú knihy so slovíčkami, ktoré si odfotíš.</p>`;
   castleStage();
+  // a book just made from a photo: show it on its shelf
+  if(S.newBook){const nb=document.querySelector('.book.nb');S.newBook=null;save();if(nb)setTimeout(()=>{nb.scrollIntoView({block:'center',behavior:'smooth'});burst(60)},300)}
 }
 
 function settings(){
@@ -921,8 +937,7 @@ async function photoPicked(inp){
   let image;try{image=await shrink(f)}catch(e){toast('Fotku sa nepodarilo otvoriť. Skús inú.');return}
   if(!S.code){try{await authApi('account')}catch(e){}}
   PHIMG=image;PHTRY=0;S.phJob={job:Date.now().toString(36)+(Math.random()*1e6|0).toString(36),t0:Date.now()};S.phReady=null;save();
-  app.innerHTML=`<div class="res">${coach('Požiadavka prijatá! ✅','Nelka číta tvoju fotku. Keď bude lekcia hotová, dám ti vedieť. Zatiaľ sa môžeš učiť.',0)}
-  <button class="btn ok next" style="margin-top:22px" onclick="home()">Rozumiem 👍</button></div>`;
+  spellScreen('data:image/jpeg;base64,'+image);
   photoSend();
 }
 async function photoSend(){
@@ -960,7 +975,7 @@ async function photoPoll(){
 function photoReady(lesson){
   clearTimeout(PHPOLL);PHIMG=null;S.phJob=null;S.phReady=lesson;save();
   try{SFX.combo()}catch(e){}
-  notice('🎉 Lekcia z fotky je hotová!','Otvoriť','photoOpen()');
+  notice('📚 Iskrík vyčaroval novú knihu!','Otvoriť','photoOpen()');
   if(!L&&!setOpen&&!petOpen&&!introOn)home();
 }
 function photoFail(msg){clearTimeout(PHPOLL);PHIMG=null;S.phJob=null;save();notice('😕 '+msg,'OK','');if(!L&&!setOpen&&!petOpen&&!introOn)home()}
@@ -1022,7 +1037,7 @@ function ownSave(){
   for(let k=0;k<parts;k++){const w=uniq.slice(k*size,(k+1)*size).map(x=>x.emoji?[x.en,x.sk,x.emoji]:[x.en,x.sk]);
     made.push({id:(k===0&&pid)||(Date.now().toString(36)+k),n:title+(parts>1?' '+(k+1):''),i:picon||'📷',w})}
   if(pid){const at=S.custom.findIndex(c=>c.id===pid);S.custom.splice(at<0?S.custom.length:at,at<0?0:1,...made)}else S.custom.push(...made);
-  const added=!!target;save();PH=null;home();SFX.win();burst(70);toast(added?'🎉 Slovíčka sú pridané do lekcie '+title+'!':parts>1?'🎉 Vytvorili sa '+parts+' lekcie!':'🎉 Lekcia je uložená!')}
+  const added=!!target;S.newBook=made[0].id;save();PH=null;home();SFX.win();burst(70);toast(added?'🎉 Slovíčka sú pridané do lekcie '+title+'!':parts>1?'🎉 Vytvorili sa '+parts+' lekcie!':'🎉 Lekcia je uložená!')}
 function editOwn(id){const c=(S.custom||[]).find(x=>x.id===id);if(!c)return;
   ownEditor({title:c.n,icon:c.i,words:c.w.map(w=>({en:w[0],sk:w[1],emoji:w[2]||''}))},id)}
 function ownDelete(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Naozaj zmazať? Klepni ešte raz';return}
@@ -1365,6 +1380,47 @@ function snakeEnd(win,why){const s=SN;s.over=true;s.run=false;const gain=s.score
    ${(S.tix|0)>0?`<button class="btn ok" onclick="snakeStart()">Hrať znova (${S.tix}) ▶</button>`:''}<button class="btn" onclick="snakeQuit()">Späť do hradu</button></div>`;
   setTimeout(()=>speak(win?'Fantastic! You found them all!':'Good try!'),400)}
 function snakeQuit(){if(SN){SN.over=true;SN=null}home()}
+
+// ---- "Slovíčka zo školy": the photo card at the very top of home (parents see it first) + Iskrík's spell ----
+function schoolCard(){
+  if(S.phReady)return `<button class="school ready" onclick="photoOpen()"><span class="si">${emo('📚')}</span><b>Nová kniha je hotová</b><span class="go2">Otvoriť</span></button>`;
+  if(S.phJob)return `<div class="school busy"><span class="si">${emo('🐉')}</span><b>Iskrík čaruje knihu…</b><span class="sparkle">✨</span></div>`;
+  return `<button class="school" onclick="photoStart()"><span class="si">${emo('📷')}</span><b>Slovíčka zo školy</b><span class="go2">Odfotiť</span></button>`}
+// the spell scene: the photo floats, Iskrík breathes sparkles on it, letters fly out of it
+function spellScreen(image){
+  app.innerHTML=`<div class="spell"><div class="spell3d${G3?'':' no3d'}" id="spell3d"><div class="fb">${emo('🐉')}${emo('📷')}</div></div>
+   <h1>Iskrík čaruje! ✨</h1><p>Z tvojej fotky robí novú knihu do Kúzelnej knižnice. Chvíľu to potrvá – medzitým sa môžeš učiť. Keď bude kniha hotová, dám ti vedieť.</p>
+   <button class="btn ok next" onclick="home()">Rozumiem 👍</button></div>`;
+  try{SFX.combo()}catch(e){}
+  if(!G3)return;
+  stage(document.getElementById('spell3d'),(sc,cam)=>{cam.position.set(0,1.5,9);cam.lookAt(0,1.4,0);
+    // the photo in a white frame
+    const ph=new THREE.Group();ph.position.set(.75,1.25,0);ph.scale.setScalar(.82);sc.add(ph);
+    const frame=part(new THREE.BoxGeometry(2.5,3.1,.08),m3('#ffffff',{roughness:.6}),0,0,-.05,ph);
+    const pm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});const pic=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.9),pm);pic.position.z=.0;ph.add(pic);
+    const im=new Image();im.onload=()=>{const tx=new THREE.Texture(im);tx.colorSpace=THREE.SRGBColorSpace;tx.needsUpdate=true;pm.map=tx;pm.needsUpdate=true;
+      const a=im.width/im.height;if(a>1){pic.scale.set(1,1/a*2.3/2.9*1.26,1);frame.scale.set(1,1/a*1.26+.06,1)}};im.src=image;
+    const ring=part(new THREE.TorusGeometry(1.75,.05,10,64),new THREE.MeshStandardMaterial({color:0xffe48a,emissive:0xffc24a,emissiveIntensity:1.5}),.75,1.15,-.4,sc);ring.castShadow=false;
+    const lamp=new THREE.PointLight(0xffd27a,8,8,1.6);lamp.position.set(.6,1.4,1.5);sc.add(lamp);
+    // Iskrík
+    const dr=makeDragon();dr.scale.setScalar(.62);sc.add(dr);
+    // sparkle breath: particles from the dragon's mouth to the photo
+    const N=70,sg=new THREE.BufferGeometry(),sp=new Float32Array(N*3),seed=[];for(let i=0;i<N;i++)seed.push([Math.random(),(Math.random()-.5)*2,(Math.random()-.5)*2.4]);
+    sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const spm=new THREE.PointsMaterial({color:0xffe48a,size:.12,transparent:true,opacity:.95,depthWrite:false});
+    const spark=new THREE.Points(sg,spm);sc.add(spark);
+    // letters flying out of the photo
+    const glyph=(ch,col)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='900 96px Trebuchet MS,sans-serif';x.textAlign='center';x.textBaseline='middle';
+      x.lineWidth=10;x.strokeStyle='#ffffff';x.strokeText(ch,64,70);x.fillStyle=col;x.fillText(ch,64,70);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+      const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.setScalar(.55);sc.add(s);return s};
+    const L3=['A','b','c','D','e','f','G','h'].map((ch,i)=>({s:glyph(ch,['#e5484d','#3478dc','#58b947','#f28c28','#7a4bd8'][i%5]),o:i/8,x:(Math.random()-.5)*2}));
+    return t=>{ph.rotation.y=Math.sin(t*.7)*.22;ph.position.y=1.15+Math.sin(t*1.3)*.08;ring.rotation.z=t*.6;ring.scale.setScalar(1+Math.sin(t*2)*.03);
+      dr.position.set(-1.75+Math.sin(t*.9)*.12,1.55+Math.sin(t*2.2)*.15,.6);dr.rotation.y=.75;flap(dr,t);
+      const mx=dr.position.x+.4,my=dr.position.y+.95*.62,mz=dr.position.z+.3;
+      for(let i=0;i<N;i++){const [a,b,c]=seed[i],k=(t*.55+a)%1,tx=.75+b*.75,ty=1.15+c*.8;
+        sp[i*3]=mx+(tx-mx)*k;sp[i*3+1]=my+(ty-my)*k+Math.sin(k*Math.PI)*.5;sp[i*3+2]=mz+(.1-mz)*k}
+      sg.attributes.position.needsUpdate=true;spm.size=.1+Math.sin(t*6)*.03;
+      L3.forEach(l=>{const k=(t*.25+l.o)%1;l.s.position.set(.6+l.x*(.4+k),1.2+k*2.6,.3+k*.8);l.s.material.opacity=k<.15?k/.15:1-(k-.15)/.85;l.s.material.rotation=Math.sin(t+l.o*6)*.3})}});
+}
 
 // Intro: the child runs in to the castle gate, turns and waves; Iskrík the dragon flies in (music only)
 function intro(next,force){
