@@ -143,6 +143,7 @@ input.in.sm{font-size:16px;padding:9px 8px;margin:0;text-align:left;min-width:0}
 .coach img.guide{flex:none;width:86px;height:auto;animation:coachBob 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 6px #0003)}
 #intro .i3d{position:relative;width:min(100%,460px);height:330px}
 #intro .i3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#intro .i3d .fb{display:none;height:100%;place-items:center;font-size:110px}#intro .i3d.no3d .fb{display:grid}
 #intro.night{background:radial-gradient(110% 70% at 50% 20%,#5b3fb8,#2a1d63 60%,#150f35)}
 #intro.night h1{color:#ffe08a;text-shadow:0 2px 0 #0006}#intro.night .sub{color:#d9ccff}
 img.e3{width:1.25em;height:1.25em;vertical-align:-.25em;object-fit:contain}
@@ -152,6 +153,9 @@ img.e3.pic.sm{width:80px;height:80px}
 .hero{position:relative;height:330px;border-radius:28px;overflow:hidden;margin:2px 0 6px;background:radial-gradient(90% 70% at 70% 10%,#5b3fb8,#2a1d63 55%,#150f35);box-shadow:0 16px 36px #2a1d6355,inset 0 1px 0 #ffffff30}
 .hero canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
 .hero .glass,.hero .badge2{z-index:2}
+.hero .fb{display:none;position:absolute;inset:0 0 70px;place-items:center}.hero.no3d .fb{display:grid}.hero .fb img{width:150px;height:150px;filter:drop-shadow(0 14px 14px #0006)}
+.hero.no3d canvas,.av3d.no3d canvas,.i3d.no3d canvas{display:none!important}
+.av3d .fb{display:none;position:absolute;inset:0;place-items:center;font-size:110px}.av3d.no3d .fb{display:grid}
 .hero .glass{position:absolute;left:10px;right:10px;bottom:10px;border-radius:22px;padding:11px 12px;background:linear-gradient(135deg,#ffffff30,#ffffff12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff45;color:#fff;display:flex;align-items:center;gap:10px}
 .glass .lv{flex:1;min-width:0}.glass .lv small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#d9ccff;font-weight:800}
 .glass .lv b{font-size:18px;display:block;margin:1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -417,7 +421,7 @@ function roomCard(i,nx){const t=T[i],st=S.stars[lk(i)]||0;
 function castleHtml(){
   const op=opened(),cur=Math.min(op,FLOORS.length-1),all=op>=FLOORS.length,keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
   const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Hrať'} ▶</button>`;
-  const hero=`<div class="hero" id="hero3d"><div class="badge2">${all?'Hrad je tvoj!':'Poschodie '+(cur+1)+' / '+FLOORS.length}</div>
+  const hero=`<div class="hero${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="badge2">${all?'Hrad je tvoj!':'Poschodie '+(cur+1)+' / '+FLOORS.length}</div>
    <div class="glass"><div class="lv"><small>${all?'Celý hrad je otvorený':'Teraz si tu'}</small><b>${FLOORS[cur].n}</b><div class="kslots">${[0,1,2].map(k=>`<span class="${k<keys?'on':''}">${emo('🗝️')}</span>`).join('')}</div></div>${act}</div></div>`;
   const floors=FLOORS.map((fl,f)=>{const locked=f>op,done=f<op,keysF=floorKeys(f),last=f===FLOORS.length-1,exp=f===cur&&!all||f===flOpen;
     const sub=locked?'Zamknuté':done?`3 / 3 kľúčiky · ${ITEMS[f].e} ${ITEMS[f].n}`:`${keysF} / 3 kľúčiky`;
@@ -1065,26 +1069,41 @@ function flap(d,t){const P=d.userData.P;P.wings[0].rotation.y=.4+Math.sin(t*10)*
 function lights3(sc){sc.add(new THREE.HemisphereLight(0xe6dcff,0x6a5a8a,1.15));const k=new THREE.DirectionalLight(0xfff0dd,2.3);k.position.set(4,8,7);k.castShadow=true;
   k.shadow.mapSize.set(1024,1024);Object.assign(k.shadow.camera,{left:-6,right:6,top:7,bottom:-3});sc.add(k);const f=new THREE.DirectionalLight(0x9f7bff,1);f.position.set(-6,4,-3);sc.add(f)}
 function shadowFloor(sc,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r||3,48),new THREE.ShadowMaterial({opacity:.28}));m.rotation.x=-Math.PI/2;m.receiveShadow=true;sc.add(m);return m}
-function newRenderer(w,h,keep){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!keep});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(w,h);
-  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;return r}
+// ONE WebGL renderer for the whole app: phones allow only a few WebGL contexts and Chrome blocks 3D for the page
+// after contexts are created and lost again and again. Live scenes and still pictures share it; if the GPU drops it,
+// every 3D place switches to its picture fallback (class no3d) instead of a blank canvas with a sad face.
+let R3=null,G3LOST=false;
+function getR3(){if(G3LOST)return null;if(R3)return R3;
+  try{R3=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
+    R3.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFShadowMap;
+    R3.outputColorSpace=THREE.SRGBColorSpace;R3.toneMapping=THREE.ACESFilmicToneMapping;R3.toneMappingExposure=1.05;
+    R3.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();G3LOST=true;stageStop();R3.domElement.remove();
+      document.querySelectorAll('.hero,.av3d,.i3d').forEach(el=>el.classList.add('no3d'))});
+  }catch(e){G3LOST=true;R3=null}
+  return R3}
+function free3(sc){try{sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>m.dispose())})}catch(e){}}
 // one live 3D scene at a time; it stops itself when its element leaves the page
 let ST=null;
-function stage(el,build){stageStop();if(!G3||!el)return null;
-  try{const W=el.clientWidth||300,H=el.clientHeight||300,r=newRenderer(W,H);el.appendChild(r.domElement);
+function stage(el,build){stageStop();if(!el)return null;const r=G3&&getR3();if(!r){el.classList.add('no3d');return null}
+  try{const W=el.clientWidth||300,H=el.clientHeight||300;r.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));r.setSize(W,H);el.appendChild(r.domElement);
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,W/H,.1,100);lights3(sc);
     const st={r,sc,cam,stop:false};ST=st;st.upd=build(sc,cam,st)||(()=>{});const t0=performance.now();
-    (function loop(now){if(st.stop)return;if(!document.body.contains(r.domElement)){if(ST===st)stageStop();return}st.upd((now-t0)/1000);r.render(sc,cam);requestAnimationFrame(loop)})(t0);
-    return st}catch(e){return null}}
-function stageStop(){if(ST){ST.stop=true;try{ST.r.dispose();ST.r.forceContextLoss()}catch(e){}ST=null}}
-// still pictures of the characters (header, coach, door reward), rendered once and cached
-const SNAP={};let SR=null;
-function snap(kind,a,wear,w,h,face){const key=[kind,JSON.stringify(a||''),wear||'',w,h,face?1:0].join('|');if(SNAP[key]!==undefined)return SNAP[key];if(!G3)return SNAP[key]='';
-  try{if(!SR)SR=newRenderer(w,h,true);SR.setPixelRatio(2);SR.setSize(w,h);
+    (function loop(now){if(st.stop)return;if(!document.body.contains(r.domElement)||r.domElement.parentNode!==el){if(ST===st)stageStop();return}
+      st.upd((now-t0)/1000);r.render(sc,cam);requestAnimationFrame(loop)})(t0);
+    return st}catch(e){el.classList.add('no3d');return null}}
+function stageStop(){if(ST){ST.stop=true;free3(ST.sc);ST=null}}
+// still pictures of the characters (header, coach, door reward), rendered once with the same renderer and cached
+const SNAP={};
+function snap(kind,a,wear,w,h,face){const key=[kind,JSON.stringify(a||''),wear||'',w,h,face?1:0].join('|');if(SNAP[key]!==undefined)return SNAP[key];
+  const r=G3&&getR3();if(!r)return '';
+  try{const old=new THREE.Vector2();r.getSize(old);const oldPR=r.getPixelRatio();r.setPixelRatio(2);r.setSize(w,h,false);
     const sc=new THREE.Scene();lights3(sc);const cam=new THREE.PerspectiveCamera(30,w/h,.1,50);let o;
     if(kind==='dragon'){o=makeDragon();o.userData.P.wings[0].rotation.y=.7;o.userData.P.wings[1].rotation.y=-.7;o.rotation.y=-.4;cam.position.set(0,1.25,5);cam.lookAt(0,.95,0)}
     else{o=makeChild(a,wear);o.rotation.y=face?.2:.35;pose(o,face?'idle':'wave',0);
       if(face){cam.position.set(0,2.6,3.6);cam.lookAt(0,2.4,0)}else{cam.position.set(0,1.9,8.4);cam.lookAt(0,1.6,0)}}
-    sc.add(o);shadowFloor(sc);SR.render(sc,cam);return SNAP[key]=SR.domElement.toDataURL('image/png')}catch(e){return SNAP[key]=''}}
+    sc.add(o);shadowFloor(sc);r.render(sc,cam);const url=r.domElement.toDataURL('image/png');free3(sc);
+    r.setPixelRatio(oldPR);if(old.x)r.setSize(old.x,old.y,false);
+    return SNAP[key]=url}catch(e){return ''}}
 const avFaceImg=()=>{const u=snap('child',av(),S.wear,96,96,1);return u?`<img class="avh" src="${u}" alt="">`:(av().g==='m'?'👦 ':'👧 ')};
 const avImg=(o,size)=>{const u=snap('child',av(),o.wear,size,Math.round(size*1.35));return u?`<img src="${u}" alt="" style="width:${size}px">`:`<div style="font-size:90px">${av().g==='m'?'👦':'👧'}</div>`};
 const guideImg=()=>{const u=snap('dragon',null,'',120,120);return u?`<img class="guide" src="${u}" alt="">`:'<div style="font-size:64px">🐉</div>'};
@@ -1092,7 +1111,7 @@ const guideImg=()=>{const u=snap('dragon',null,'',120,120);return u?`<img class=
 let AV=null;
 function avPick(){L=null;setOpen=false;petOpen=true;AV=av();
   app.innerHTML=`<div class="top">${S.avOk?'<button class="x" onclick="home()" aria-label="Späť">✕</button>':''}<h1 style="flex:1">Kto pôjde do hradu? 🏰</h1></div>
-  <div class="av3d" id="av3d">${G3?'':'<div class="big" id="avbig"></div>'}</div>
+  <div class="av3d${G3?'':' no3d'}" id="av3d"><div class="fb" id="avbig"></div></div>
   <div class="q" style="text-align:left;font-size:17px;margin:4px 0 6px">Ako sa voláš?</div>
   <input class="in" id="avname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Tvoje meno">
   <div id="avctl"></div>
@@ -1122,7 +1141,7 @@ function intro(next,force){
   introOn=true;introNext=next;
   const d=document.createElement('div');d.id='intro';d.className='night';
   d.innerHTML=`<button class="skip" type="button">Preskočiť ⏭</button>
-<div class="i3d" id="i3d">${G3?'':`<div style="font-size:100px;text-align:center;line-height:330px">${av().g==='m'?'👦':'👧'}🐉</div>`}</div>
+<div class="i3d${G3?'':' no3d'}" id="i3d"><div class="fb">${emo(av().g==='m'?'👦':'👧')}${emo('🐉')}</div></div>
 <h1>🏰 Začarovaný hrad</h1>
 <p class="sub">Ahoj, ${escH(childName())}! Poďme hľadať kľúčiky.</p>
 <button class="btn go" type="button">Začať ▶</button>`;
