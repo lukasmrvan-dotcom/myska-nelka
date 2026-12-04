@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Začarovaný hrad</title>
+<title>Tajomný zámok</title>
 <!-- Začarovaný hrad: new app built from a copy of ../index.html (v29). Runs in the browser at /myska-nelka/hrad/;
      it keeps its own data (key nelka-hrad), so it never touches the installed app. -->
 <style>
 :root{--bg:#fff8ee;--card:#fff;--ink:#3b2a1a;--mut:#8a7560;--acc:#f28c28;--accd:#c96d10;--ok:#58b947;--okbg:#e3f6df;--bad:#e5484d;--badbg:#fde3e3;--line:#ecd9c0;box-sizing:border-box;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#1f1710;--card:#2c2218;--ink:#f5e9da;--mut:#b9a48c;--acc:#f59a3b;--accd:#c96d10;--okbg:#1e3a1b;--badbg:#4a1d1f;--line:#45362a;color-scheme:dark}}
+/* owner (2026-12-04): the whole app keeps the castle's night look - dark purple, stars, glowing gold - so a lesson does
+   not look like another app. html.night (always on) copies every dark-mode rule (nightCss) and uses this palette */
+html.night{background:#140d33;--bg:#1a1240;--card:#2a1d63;--ink:#f3eeff;--mut:#c2b6ef;--acc:#ec8a2c;--accd:#b05e10;--ok:#5fcf6b;--okbg:#1d3b33;--bad:#ff6b70;--badbg:#4a1d3a;--line:#3d2f86;color-scheme:dark}
+html.night body{min-height:100vh;background:radial-gradient(120% 60% at 50% -10%,#4a34a8 0%,#2a1d63 45%,#140d33 100%) fixed,#140d33}
+html.night body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 78% 12%,#fff9,transparent),radial-gradient(1.5px 1.5px at 40% 30%,#ffe9a8aa,transparent),radial-gradient(1px 1px at 88% 44%,#fff8,transparent),radial-gradient(1.5px 1.5px at 22% 62%,#fff7,transparent),radial-gradient(1px 1px at 64% 70%,#ffe9a8aa,transparent),radial-gradient(1px 1px at 8% 86%,#fff8,transparent),radial-gradient(1.5px 1.5px at 92% 82%,#fff7,transparent)}
+html.night #app{position:relative;z-index:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}
@@ -51,7 +57,91 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 #intro.out{opacity:0}
 #intro svg{width:min(100%,460px);height:auto;overflow:visible}
 #intro .skip{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;background:rgba(255,255,255,.75);border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;color:#3b2a1a}
-#intro h1{font-size:34px;margin:6px 0 0;opacity:0;animation:fadeUp .6s 3.3s forwards}
+#intro h1{font-size:34px;margin:6px 0 0;opacity:0;animation:fadeUp .6s .3s forwards}
+#intro .hi{font-size:22px;font-weight:800;color:#ffe08a;margin:6px 0 0;padding:0 18px;text-align:center;opacity:0;animation:fadeUp .6s .6s forwards}
+#starttap{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 80% at 50% 35%,#3a2a7a,#140d33 65%,#07051a);overflow:hidden;cursor:pointer;transition:opacity .5s}
+#starttap.out{opacity:0;pointer-events:none}
+#starttap .st3d{position:absolute;inset:0}#starttap .st3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#starttap .st3d .fb{display:none;position:absolute;inset:0}#starttap .st3d.no3d .fb{display:grid}#starttap .st3d.no3d canvas{display:none!important}
+#starttap .st-t{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;margin:0;text-align:center;font-size:22px;font-weight:900;letter-spacing:.05em;color:#ffe08a;text-shadow:0 0 14px #f6b62e99,0 2px 0 #0008;z-index:2;pointer-events:none;transition:opacity .3s}
+#starttap .st-hand{position:absolute;left:50%;top:58%;z-index:2;pointer-events:none;animation:stHand 1.3s ease-in-out infinite;transition:opacity .3s}
+#starttap .st-hand img{width:54px;height:54px;filter:drop-shadow(0 6px 10px #0008)}
+#starttap .st-hand.nudge img{animation:stNudge .5s}
+@keyframes stHand{0%,100%{transform:translate(-30%,0)}50%{transform:translate(-30%,-14px)}}
+@keyframes stNudge{30%{transform:scale(1.4) rotate(-12deg)}60%{transform:scale(.9) rotate(8deg)}}
+#starttap .st-btn{position:absolute;left:50%;top:49%;width:min(46vw,22vh,300px);height:min(32vh,64vw,420px);transform:translate(-50%,-50%);z-index:3;background:none;border:0;border-radius:50% 50% 8px 8px/30% 30% 8px 8px;cursor:pointer}
+#starttap .st-btn:focus-visible{outline:3px solid #ffd34d;outline-offset:4px}
+#starttap .st-flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at 50% 50%,#fffdf2,#ffeab8 60%,#ffd27a);opacity:0;transition:opacity .75s ease-in}
+#starttap.open .st-flash{opacity:1;transition-delay:.9s}#starttap.open .st-hand,#starttap.open .st-t{opacity:0}
+.stimg{position:absolute;inset:0;overflow:hidden;transition:transform 1.7s cubic-bezier(.55,0,.6,1);transform-origin:50% 49%}
+.stimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 49%}
+.stimg .o{opacity:0;transition:opacity .7s}
+#starttap.open .stimg{transform:scale(2.6)}#starttap.open .stimg .o{opacity:1}
+@media(prefers-reduced-motion:reduce){#starttap .st-hand{animation:none;transform:translateX(-30%)}.stimg{transition-duration:.3s}}
+.hero.full{position:fixed;inset:0;height:auto!important;min-height:0;margin:0;border-radius:0;z-index:1;box-shadow:none;background:radial-gradient(80% 45% at 25% 6%,#6a4fc8,#2a1d63 55%,#120c2e)}
+.hero.full .htop{position:absolute;left:0;right:0;top:0;z-index:2;margin:0 auto;max-width:560px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0}
+.hero.full .htop .pt{color:#fff;text-shadow:0 2px 6px #0008}.hero.full .htop .pill{background:#ffffff26;border-color:#ffffff40;color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hero.full .htop .x{background:#ffffff26;border:1px solid #ffffff40;border-radius:14px}
+.hero.full .hchips{top:calc(62px + env(safe-area-inset-top,0px))}.hero.full .badge2{top:calc(62px + env(safe-area-inset-top,0px))}
+.hero.full .glass{max-width:540px;margin:0 auto;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.hchips .ph{background:linear-gradient(180deg,#ffe27a,#f6b62e);color:#3b2500;border-color:#fff3b0;box-shadow:0 3px 10px #0006}
+.hchips .ph.busy{background:#ffffff24;color:#fff;border-color:#ffffff45}.hchips .ph.rdy{animation:pulse 1.2s ease-in-out infinite}
+.hwear{position:absolute;right:12px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:2;width:50px;height:50px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff26;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px #0006}
+.hwear img{width:32px;height:32px}
+.myw{margin-top:12px}.myw img{width:24px;height:24px;vertical-align:-5px}.note.myn{margin:6px 0 0;text-align:center}
+.note.eh-fl{text-align:left;font-size:15px;margin:10px 0 4px}.note.eh-fl img{width:22px;height:22px;vertical-align:-5px}
+.hero.full .flrlist{display:none}.hero.full.no3d .flrlist{display:block;position:absolute;left:0;right:0;top:calc(110px + env(safe-area-inset-top,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px));overflow:auto;padding:4px 12px;z-index:2;max-width:560px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.hero.full.no3d .fb{display:none}
+.hero.focus .lbls,.hero.focus .glass,.hero.focus .hwear,.hero.focus .flnav{opacity:0;pointer-events:none;transition:opacity .25s}
+.focusui{position:absolute;inset:0;z-index:3;pointer-events:none;animation:fsBg .3s}.focusui.out{opacity:0;transition:opacity .2s}
+.wcap{position:absolute;left:0;top:0;pointer-events:auto;max-width:31%;padding:5px 10px;border-radius:14px;border:1px solid #ffffff60;background:#1c1442e6;color:#fff;font:inherit;font-weight:800;font-size:13px;line-height:1.15;text-align:center;cursor:pointer;box-shadow:0 4px 12px #0007;will-change:transform}
+.wcap img{width:15px;height:15px;vertical-align:-2px}.wcap.nx{background:linear-gradient(180deg,#ffe27a,#f6b62e);color:#3b2500;border-color:#fff3b0;animation:wcGlow 1.2s ease-in-out infinite}
+@keyframes wcGlow{50%{box-shadow:0 0 0 4px #ffe27a88,0 4px 16px #f6b62e}}
+.fpanel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:540px;margin:0 auto;pointer-events:auto;border-radius:22px;padding:12px 12px 12px 14px;background:linear-gradient(135deg,#ffffff33,#ffffff14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #ffffff50;color:#fff;animation:fsUp .3s ease-out}
+.fp-x{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff22;color:#fff;font-size:18px;cursor:pointer}
+.fp-t small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#d9ccff;font-weight:800}.fp-t small img{width:14px;height:14px;vertical-align:-2px}
+.fp-t b{display:block;font-size:19px;margin:1px 48px 2px 0}.fp-t span{display:block;font-size:13px;font-weight:700;color:#efe8ff}.fp-t span img{width:16px;height:16px;vertical-align:-3px}
+.fp-b{display:flex;gap:8px;margin-top:10px}.fp-b .play{flex:1}
+.fp-my{flex:1;border:0;border-radius:16px;padding:11px 12px;font:inherit;font-weight:900;font-size:15px;color:#3b2500;background:linear-gradient(180deg,#fff3c4,#ffd96a);box-shadow:0 4px 0 #c9a031;cursor:pointer}.fp-my img{width:22px;height:22px;vertical-align:-5px}
+@media(prefers-reduced-motion:reduce){.wcap.nx{animation:none}.fpanel,.focusui{animation:none}}
+@media(prefers-reduced-motion:reduce){.hchips .ph.rdy{animation:none}}
+.hero .lbls{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.fl3{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 3px;border-radius:999px;border:1px solid #ffffff55;background:#1c1442d9;color:#fff;font:inherit;font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap;max-width:64%;cursor:pointer;box-shadow:0 3px 10px #0007;transition:opacity .25s;will-change:transform}
+.fl3 i{font-style:normal;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#6b4bd8;font-size:11px;flex:none}
+.fl3 img{width:17px;height:17px;flex:none}.fl3 b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fl3 span{display:inline-flex;align-items:center;gap:1px;color:#ffe08a;flex:none}.fl3 span img{width:14px;height:14px}
+.fl3.cur{background:linear-gradient(180deg,#ffe27a,#f6b62e);color:#3b2500;border-color:#fff3b0;box-shadow:0 0 0 3px #f6b62e66,0 4px 12px #0007}
+.fl3.cur i{background:#3b2500;color:#ffe27a}.fl3.cur span{color:#3b2500}.fl3.done i{background:#3ea653}
+.fl3.lock{background:#2a2540d9;color:#c4bddc}.fl3.lock i{background:#5c5678}
+.fl3.off{opacity:0;pointer-events:none}
+.hero.no3d .lbls,.hero.no3d .flnav{display:none}
+.hchips{position:absolute;left:10px;top:10px;z-index:2;display:flex;gap:6px}
+.hchips button{display:inline-flex;align-items:center;gap:4px;border:1px solid #ffffff45;background:#ffffff24;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;border-radius:14px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;min-height:36px}
+.hchips img{width:20px;height:20px}.hchips em{font-style:normal;background:#f6b62e;color:#3b2500;border-radius:9px;padding:0 6px;font-size:12px}
+.flnav{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:2;display:grid;gap:10px}
+.flnav button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff55;background:#1c1442cc;color:#ffe08a;font-size:18px;cursor:pointer;box-shadow:0 4px 12px #0006}
+.flrlist{display:none}.hero.no3d~.flrlist{display:block}
+.fsheet{position:fixed;inset:0;z-index:30;background:#120c2ea6;display:flex;align-items:flex-end;justify-content:center;animation:fsBg .2s;transition:opacity .22s}
+.fsheet.out{opacity:0}
+.fs-in{width:min(560px,100%);max-height:86svh;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px));animation:fsUp .26s ease-out;box-shadow:0 -10px 30px #0005}
+.fs-h{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.fs-h .n{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#a58cff,#6b4bd8);box-shadow:inset 0 -3px 0 #4b3aa8}.fs-h .n img{width:30px;height:30px}
+.fs-h .t{flex:1;min-width:0}.fs-h .t b{display:block;font-size:18px}.fs-h .t small{color:var(--mut);font-weight:700;font-size:13px}.fs-h .t small img{width:15px;height:15px;vertical-align:-2px}
+.fs-in .flr-b{padding:4px 0 0}
+@keyframes fsBg{from{opacity:0}}@keyframes fsUp{from{transform:translateY(50px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fsheet,.fs-in{animation:none}}
+/* owner: with 3D the name hangs on a sign in the scene and Nelka says "Ahoj <meno>!" in a bubble from her mouth */
+#intro .i3d:not(.no3d){height:min(74vh,640px)}
+#intro .i3d~h1,#intro .i3d~.hi{display:none}
+#intro .i3d.no3d{height:min(74vh,640px)}#intro .i3d.no3d>.nsay{display:none}
+#intro .i3d .fb .ifb{position:relative;height:100%;aspect-ratio:780/1248;max-width:100%;margin:0 auto}#intro .i3d .fb .ifb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
+#intro .ifb .nsay{left:69.3%;top:63.7%}
+#intro .nsay{position:absolute;left:-999px;top:0;z-index:2;pointer-events:none;width:0;height:0}
+#intro .nsay b{position:absolute;right:10px;bottom:26px;display:block;white-space:nowrap;font-size:32px;font-weight:900;font-family:Georgia,"Times New Roman",serif;letter-spacing:.02em}
+#intro .nsay i{font-style:normal;display:inline-block;opacity:0;color:#ffd34d;background:linear-gradient(#fff6c2,#ffd34d 55%,#ff9f1c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 6px #ffb020) drop-shadow(0 2px 0 #5a2d00)}
+#intro .i3d.say .nsay i{animation:sayL .9s cubic-bezier(.2,.8,.3,1.2) forwards}
+@keyframes sayL{0%{opacity:0;transform:translate(var(--dx),28px) scale(.15) rotate(25deg)}35%{opacity:1}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#intro .i3d.say .nsay i{animation:none;opacity:1}}
 #intro .sub{font-size:19px;font-weight:700;color:var(--mut);margin:4px 0 0;padding:0 18px;max-width:520px;text-wrap:balance;text-align:center;opacity:0;animation:fadeUp .6s 3.6s forwards}
 #intro .go{width:auto;padding:14px 38px;margin-top:18px;opacity:0;animation:fadeUp .5s 4s forwards,pulse 1.2s 4.6s ease-in-out infinite}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -103,7 +193,7 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 #intro.p-bear .bob{animation:waddle .35s ease-in-out 6 alternate,hop .6s 2.2s ease-out}
 @keyframes waddle{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 #intro.p-bear .footL{animation:step .35s 6 alternate}#intro.p-bear .footR{animation:step .35s .17s 6 alternate}
-@media(prefers-reduced-motion:reduce){#intro .walker,#intro .bob,#intro .footL,#intro .footR,#intro .tail,.cloud,.tw{animation:none!important}.bubble,.lt,#intro h1,#intro .sub,#intro .go{animation:none;opacity:1}.lt1{transform:translate(-62px,-122px)}.lt2{transform:translate(-112px,-92px)}.lt3{transform:translate(-128px,-40px)}}
+@media(prefers-reduced-motion:reduce){#intro .walker,#intro .bob,#intro .footL,#intro .footR,#intro .tail,.cloud,.tw{animation:none!important}.bubble,.lt,#intro h1,#intro .hi,#intro .sub,#intro .go{animation:none;opacity:1}.lt1{transform:translate(-62px,-122px)}.lt2{transform:translate(-112px,-92px)}.lt3{transform:translate(-128px,-40px)}}
 /* ---- mascot coach on result screens ---- */
 .coach{display:flex;align-items:flex-end;gap:8px;margin:14px 0 2px;text-align:left}
 .coach svg{flex:none;width:86px;height:auto;animation:coachBob 1.6s ease-in-out infinite}
@@ -472,7 +562,7 @@ function syncVoice(){if(!NB||!NB.setVoice||!NB.voices||!ttsReadyNow())return;con
 // Content updates (Android app): apply when the child is on the home screen
 let pendingUpdate=false;
 function appUpdateReady(){pendingUpdate=true;if(!L&&!setOpen&&!petOpen)NB.applyUpdate()}
-function appBack(){if(introOn){introDone();return true}if(BAL||MEMO){BAL&&(BAL.over=true);BAL=null;MEMO=null;home();return true}{const g=document.getElementById('pgate');if(g){g.remove();return true}}if(SN){snakeQuit();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
+function appBack(){if(introOn){introDone();return true}if(CAS.focus>=0&&document.getElementById('hero3d')){castleUnfocus();return true}{const fs=document.querySelector('.fsheet');if(fs){fs.remove();return true}}if(BAL||MEMO){BAL&&(BAL.over=true);BAL=null;MEMO=null;home();return true}{const g=document.getElementById('pgate');if(g){g.remove();return true}}if(SN){snakeQuit();return true}if(document.getElementById('ceremony')){ceremonyDone();return true}if(petOpen&&!S.avOk)return false;if(L||setOpen||petOpen){home();return true}return false}
 let setOpen=false;
 // ---- Sound effects (synthesized, no files) ----
 let AC=null,MIX=null,ECHO=null;
@@ -564,12 +654,13 @@ const TOP_FLOOR={n:'Hviezdna veža',i:'⭐'};
 const ITEMS=[{id:'hat',n:'čarovný klobúk',e:'🎩'},{id:'glasses',n:'okuliare',e:'👓'},{id:'bow',n:'mašľa',e:'🎀'},{id:'scarf',n:'šál',e:'🧣'},{id:'crown',n:'korunka',e:'👑'},{id:'cape',n:'hviezdny plášť',e:'✨'}];
 // keep S.route in step with the lessons: drop deleted books, put books that are not there yet on the current floor
 function ensureRoute(){
-  const keys=new Set(LS().map(l=>l.key)),lo=new Set((S.libOnly||[]).map(id=>'c'+id));let r=Array.isArray(S.route)?S.route.filter(k=>keys.has(k)&&!lo.has(k)):T.map(t=>t.key);
+  if(S.libOnly&&S.libOnly.length)S.libOnly=[]; // owner (2026-12-04): no library any more, every book lives in the castle
+  const keys=new Set(LS().map(l=>l.key)),lo=new Set();let r=Array.isArray(S.route)?S.route.filter(k=>keys.has(k)&&!lo.has(k)):T.map(t=>t.key);
   T.forEach(t=>{if(!r.includes(t.key))r.push(t.key)});S.route=r;
   const miss=(S.custom||[]).map(c=>'c'+c.id).filter(k=>!r.includes(k)&&!lo.has(k));if(miss.length)routeInsert(miss,true);}
-function routeInsert(keys,quiet){const r=S.route,f=Math.min(S.open|0,Math.ceil(r.length/3));
+function routeInsert(keys,quiet,fl){const r=S.route,f=fl!=null?Math.max(0,Math.min(fl|0,Math.ceil(r.length/3))):Math.min(S.open|0,Math.ceil(r.length/3));
   let at=-1;for(let p=f*3;p<Math.min(r.length,f*3+3);p++){const i=keyIdx(r[p]);if(i<0||!hasKey(i)){at=p;break}}
-  if(at<0)at=Math.min(r.length,(f+1)*3);r.splice(at,0,...keys);if(!quiet)save()}
+  if(at<0)at=Math.min(r.length,fl!=null?f*3+2:(f+1)*3);r.splice(at,0,...keys);if(!quiet)save()}
 const keyIdx=k=>LS().findIndex(l=>l.key===k);
 const nFloors=()=>Math.ceil((S.route||[]).length/3);
 const FLOORS_=()=>{const n=nFloors();return Array.from({length:n},(_,f)=>f===n-1?TOP_FLOOR:FLOOR_NAMES[f%FLOOR_NAMES.length])};
@@ -588,102 +679,246 @@ const DOOR_SVG='<svg viewBox="0 0 54 62" aria-hidden="true"><path d="M4 62 V26 a
 // the room to play next on floor f: the first without a key, else the first without 3 stars
 function nextRoom(f){const rs=roomsOf(f);for(const i of rs)if(!hasKey(i))return i;for(const i of rs)if((S.stars[lk(i)]||0)<3)return i;return rs[0]}
 function roomCard(i,nx,k){const t=LS()[i],st=S.stars[lk(i)]||0;
-  return `<button class="rm c${k%3}${nx?' nx':''}${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${emo(t.i)}</div><b>${escH(t.n)}</b><div class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</div>${st?`<span class="k">${emo('🗝️')}</span>`:''}${t.cid?`<span class="own-b">${emo('📚')}</span>`:''}</button>`}
-function castleHtml(){
-  ensureRoute();const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,rsC=roomsOf(cur),keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
-  const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Vstúp'} ▶</button>`;
-  const hero=`<div class="hero${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="badge2">${all?'Hrad je tvoj!':'Poschodie '+(cur+1)+' / '+N}</div>
-   <div class="glass"><div class="lv"><small>${all?'Celý hrad je otvorený':'Teraz si tu'}</small><b>${FL[cur].n}</b><div class="kslots">${rsC.map((_,k)=>`<span class="${k<keys?'on':''}">${emo('🗝️')}</span>`).join('')}</div></div>${act}</div></div>`;
-  const floors=FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),keysF=floorKeys(f),last=f===N-1,exp=f===cur&&!all||f===flOpen,rw=rewardOf(f);
+  return `<button class="rm c${k%3}${nx?' nx':''}${t.cid?' own':''}" onclick="start(${i})"><div class="ic">${emo(t.i)}</div><b>${escH(t.n)}</b><div class="st">${[0,1,2].map(j=>emo('⭐',j<st?'':'off')).join('')}</div>${st?`<span class="k">${emo('🗝️')}</span>`:''}${t.cid?`<span class="own-b">${emo('📷')}</span>`:''}</button>`}
+// ---- Home (owner, 2026-12-04): the whole screen is the 3D castle. Every floor of the castle is a storey with three
+// windows = its three rooms (lessons): a window shows the lesson's picture, lit when the room has its key, glowing for
+// the room to play next, and closed wooden shutters on locked floors. A label on each storey opens that floor's rooms
+// (floorSheet); tapping a window of an open floor starts its lesson. The child, Nelka and Iskrík are at the balcony of
+// the current floor. More than CS.CV floors: the camera shows CS.CV of them and arrows move it (CAS.view).
+// Without 3D the old list of floors shows instead (.flrlist).
+const CS={B:1.8,SH:2.2,KW:7,KD:4.6,CV:8};
+let CAS={view:-1,n:0,cur:-1,W:0,H:0,focus:-1};
+const fyC=f=>CS.B+f*CS.SH;
+// rooms of floor f and its door (used by the floor sheet and by the list without 3D)
+function floorBody(f){const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,done=f<op,rs=roomsOf(f),keysF=floorKeys(f),last=f===N-1,rw=rewardOf(f),ready=doorReady(f),nr=nextRoom(f);
+  let body=`<div class="flr-b"><div class="rooms2">${rs.map((i,k)=>roomCard(i,f===cur&&!all&&i===nr&&!ready,k)).join('')}</div>`;
+  if(!done)body+=`<div class="dr">${DOOR_SVG}<div><b>${last?'Poklad zámku':'Čarovné dvere na '+(f+2)+'. poschodie'}</b><small>${ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-keysF} ${rs.length-keysF===1?'kľúčik':'kľúčiky'}`} · ${emo(rw.e)} ${rw.n}</small></div>${ready?`<button class="play" onclick="openDoor(${f})">Otvoriť</button>`:''}</div>`;
+  return body+'</div>'}
+function floorList(){const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N;
+  return FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),keysF=floorKeys(f),exp=f===cur&&!all||f===flOpen;
     const sub=locked?'Zamknuté':done?`${rs.length} / ${rs.length} kľúčiky`:`${keysF} / ${rs.length} kľúčiky`;
     const right=locked?emo('🔒'):done?emo('✅'):'';
     const head=`<button class="flr-h" onclick="${locked?`toast('🔒 Najprv otvor dvere na poschodí ${f}. ${f?FL[f-1].n:''}')`:f===cur&&!all?'':`flOpen=flOpen===${f}?-1:${f};home()`}"><span class="n">${emo(fl.i)}</span><span class="t"><b>${f+1}. ${fl.n}</b><small>${sub}${rs.some(i=>LS()[i].cid)?' · '+emo('📚')+' tvoje slovíčka':''}</small></span><span class="r">${right}</span></button>`;
-    let body='';
-    if(exp&&!locked){body=`<div class="flr-b"><div class="rooms2">${rs.map((i,k)=>roomCard(i,f===cur&&!all&&i===nr&&!ready,k)).join('')}</div>`;
-      if(!done)body+=`<div class="dr">${DOOR_SVG}<div><b>${last?'Poklad hradu':'Čarovné dvere na '+(f+2)+'. poschodie'}</b><small>${ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-keysF} ${rs.length-keysF===1?'kľúčik':'kľúčiky'}`} · ${emo(rw.e)} ${rw.n}</small></div>${ready?`<button class="play" onclick="openDoor(${f})">Otvoriť</button>`:''}</div>`;
-      body+='</div>'}
-    return `<div class="flr${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl${f}">${head}${body}</div>`}).join('');
+    return `<div class="flr${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl${f}">${head}${exp&&!locked?floorBody(f):''}</div>`}).join('')}
+// a floor's rooms in a sheet from the bottom (tap on a storey label or a storey of the 3D castle)
+function floorSheet(f){const FL=FLOORS_(),op=opened();
+  if(f>op){SFX.bad();toast(`🔒 Najprv otvor dvere na poschodí ${f}. ${FL[f-1]?FL[f-1].n:''}`);return}
+  SFX.pop();const rs=roomsOf(f),kf=floorKeys(f),d=document.createElement('div');d.className='fsheet';
+  const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
+  const my=own.length?own.map(t=>`<button class="btn myw" type="button" onclick="parentGate(()=>editOwn('${t.cid}'))">✏️ Upraviť moje slovíčka · ${escH(t.n)}</button>`).join('')
+    :`<button class="btn ok myw" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka na toto poschodie</button><p class="note myn">Odfoť slovíčka zo školy a jedna z troch izieb bude s nimi.</p>`;
+  d.innerHTML=`<div class="fs-in" role="dialog" aria-modal="true" aria-label="${escH(FL[f].n)}"><div class="fs-h"><span class="n">${emo(FL[f].i)}</span><span class="t"><b>${f+1}. ${escH(FL[f].n)}</b><small>${kf} / ${rs.length} ${emo('🗝️')} kľúčiky</small></span><button class="x" type="button" aria-label="Zavrieť">✕</button></div>${floorBody(f)}${my}</div>`;
+  const close=()=>{d.classList.add('out');setTimeout(()=>d.remove(),220)};
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.fs-h .x'))close()});
+  app.appendChild(d)}
+function castleView(dir){const N=nFloors(),h=(CS.CV-1)/2;CAS.view=Math.max(h,Math.min(N-1-h,CAS.view+dir*3));SFX.pop();if(!(ST&&ST.castle))castleStage()}
+function castleHtml(){
+  ensureRoute();const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,rsC=roomsOf(cur),keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
+  if(CAS.n!==N||CAS.cur!==cur||CAS.view<0)Object.assign(CAS,{view:cur,n:N,cur});CAS.focus=-1;
+  const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Vstúp'} ▶</button>`;
+  const lbl=FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),kf=floorKeys(f);
+    return `<button class="fl3 off${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl3-${f}" type="button" onclick="castleFocus(${f})"><i>${f+1}</i>${emo(fl.i)}<b>${escH(fl.n)}</b><span>${locked?emo('🔒'):done?emo('✅'):`${kf}/${rs.length}${emo('🗝️')}`}</span></button>`}).join('');
+  const tix=S.tix|0;
   const have=myItems();
-  return `${hero}${gamesCard()}<h3 class="sec">Poschodia hradu <small>${op} / ${N} dverí otvorených</small></h3>${floors}
-   ${have.length?`<h3 class="sec">Šatník <small>čo si oblečieš</small></h3><div class="wardrobe2">${have.map(it=>`<button class="${S.wear===it.id?'on':''}" title="${it.n}" onclick="wearItem('${it.id}')">${emo(it.e)}</button>`).join('')}</div>`:''}`}
-// the live 3D castle on a floating island; windows glow on the floors already reached; the child waits at the gate
-// Home hero: the castle on its floating island, built like the gate intro - stone blocks, tile roofs, a wooden door
-// with iron, pine trees, a cobbled path, soft moonlight with shadows and warm light from the windows and the door.
-function buildCastle(sc,cam){{cam.position.set(20,10,26);cam.lookAt(-1,2.4,0);sc.fog=new THREE.Fog(0x2a1d63,30,58);
-    sc.children.filter(c=>c.isLight).forEach(l=>sc.remove(l));
-    const std=(p)=>new THREE.MeshStandardMaterial(p),gold=m3('#ffc93c',{metalness:.55,roughness:.35});
-    const stoneK=std({map:texRep('stone',1.1,1.1),roughness:.9}),stoneT=std({map:texRep('stone',1.6,1.6),roughness:.9}),stoneTB=std({map:texRep('stone',2.2,1.4),roughness:.9}),
-      stoneC=std({map:texRep('stone',.35,.35),roughness:.9}),roof=std({map:texRep('roof',3,1.4),roughness:.6}),
-      grass=std({map:texRep('grass',5,5),roughness:1}),rock=std({map:texRep('stone',4,1.2),color:0x9a8270,roughness:.95}),
-      cob=std({map:texRep('cobble',1,3),roughness:.95}),wood=std({map:texRep('wood',.6,.5),roughness:.78}),iron=std({color:0x2d2b36,roughness:.42,metalness:.85}),
-      pine=[std({color:0x2c6a3a,roughness:.9}),std({color:0x3b7f45,roughness:.9}),std({color:0x24593a,roughness:.9})],trunk=std({color:0x5a3b22,roughness:.9}),
-      bush=std({color:0x3b7d3f,roughness:.95});
-    const castle=new THREE.Group();sc.add(castle);
-    // the floating island: grass on top, rock and earth below
-    part(new THREE.CylinderGeometry(7.2,7.6,1.2,40),grass,0,-.6,0,castle).material=[rock,grass,rock];
-    part(new THREE.CylinderGeometry(7.4,3.2,4.2,40),rock,0,-3.3,0,castle);
-    const rr=texRnd(11);
-    for(let k=0;k<14;k++){const an=k/14*Math.PI*2+rr()*.2,b=part(new THREE.DodecahedronGeometry(.3+rr()*.35,0),rock,Math.cos(an)*(6.6+rr()*.5),.05,Math.sin(an)*(6.6+rr()*.5),castle);b.rotation.set(rr()*3,rr()*3,0)}
-    const path=part(new THREE.PlaneGeometry(1.8,4.8),cob,0,.012,4.8,castle);path.rotation.x=-Math.PI/2;path.castShadow=false;
-    // pine trees and bushes around the edge
-    for(let k=0;k<9;k++){const an=Math.PI*(1.05+k*.1),x=Math.cos(an)*5.6,z=Math.sin(an)*5.6,sz=.75+rr()*.4,tr=new THREE.Group();tr.position.set(x,0,z);tr.scale.setScalar(sz);castle.add(tr);
-      part(new THREE.CylinderGeometry(.13,.18,.7,8),trunk,0,.35,0,tr);[[.95,1.2,.95],[.75,1.05,1.6],[.5,.9,2.2]].forEach(([r,h,y],q)=>part(new THREE.ConeGeometry(r,h,10),pine[q%3],0,y,0,tr))}
-    [[-2.6,4.4],[3.4,3.6],[-4.6,1.5],[4.9,1.2],[-1.6,5.8],[4.6,-1.6],[-4.8,-1.2]].forEach(([x,z])=>{for(let q=0;q<2;q++){const b=part(new THREE.IcosahedronGeometry(.4+rr()*.2,1),bush,x+(rr()-.5)*.5,.28,z+(rr()-.5)*.4,castle);b.scale.y=.75}});
-    // the keep with battlements
-    part(new THREE.BoxGeometry(6,5.2,4.6),stoneK,0,2.6,0,castle);
-    for(let x=-2.7;x<=2.8;x+=1.1){part(new THREE.BoxGeometry(.6,.7,.6),stoneC,x,5.55,2,castle);part(new THREE.BoxGeometry(.6,.7,.6),stoneC,x,5.55,-2,castle)}
-    for(let z=-1.4;z<=1.5;z+=1.1){part(new THREE.BoxGeometry(.6,.7,.6),stoneC,2.7,5.55,z,castle);part(new THREE.BoxGeometry(.6,.7,.6),stoneC,-2.7,5.55,z,castle)}
-    const tower=(x,z,rad,h,rh,mat)=>{part(new THREE.CylinderGeometry(rad,rad*1.08,h,28),mat,x,h/2,z,castle);
-      part(new THREE.CylinderGeometry(rad*1.14,rad*1.06,.3,28),stoneC,x,h+.05,z,castle);
-      for(let i=0;i<9;i++){const a=i/9*Math.PI*2,b=part(new THREE.BoxGeometry(.34,.34,.26),stoneC,x+Math.cos(a)*rad*1.06,h+.36,z+Math.sin(a)*rad*1.06,castle);b.rotation.y=-a}
-      part(new THREE.ConeGeometry(rad*1.02,rh,28,1,true),roof,x,h+.2+rh/2,z,castle);
-      part(new THREE.CylinderGeometry(.04,.04,1.1,6),iron,x,h+rh+.65,z,castle);
-      const fg=new THREE.Mesh(new THREE.PlaneGeometry(.7,.38),std({color:0xffc93c,side:THREE.DoubleSide,roughness:.7}));fg.position.set(x+.36,h+rh+1,z);castle.add(fg)};
-    tower(-3.3,2.5,1.1,6.4,2.4,stoneT);tower(3.3,2.5,1.1,6.4,2.4,stoneT);tower(-3.3,-2.5,1.1,6,2.2,stoneT);tower(3.3,-2.5,1.1,6,2.2,stoneT);tower(0,-.4,1.5,9.2,3.4,stoneTB);
-    // the arched wooden door with iron bands, arch stones and two torches
-    const ds=new THREE.Shape();ds.moveTo(-.8,0);ds.lineTo(.8,0);ds.lineTo(.8,1.5);ds.absarc(0,1.5,.8,0,Math.PI,false);ds.lineTo(-.8,0);
-    part(new THREE.ExtrudeGeometry(ds,{depth:.12,bevelEnabled:false,curveSegments:16}),wood,0,0,2.3,castle);
-    const ar=part(new THREE.TorusGeometry(.9,.12,8,20,Math.PI),stoneC,0,1.5,2.36,castle);ar.scale.z=.6;
-    [.45,1.15].forEach(y=>part(new THREE.BoxGeometry(1.5,.07,.04),iron,0,y,2.44,castle));
-    part(new THREE.CylinderGeometry(.012,.012,2.1,6),iron,0,1.05,2.43,castle);part(new THREE.TorusGeometry(.09,.02,6,12),iron,.32,.95,2.46,castle);
-    const flameM=std({color:0xffb84a,emissive:0xff7a1a,emissiveIntensity:1.5});
-    const flames=[-1,1].map(sg=>{part(new THREE.CylinderGeometry(.08,.05,.14,8),iron,sg*1.25,2,2.42,castle);return part(new THREE.ConeGeometry(.07,.26,8),flameM,sg*1.25,2.18,2.42,castle)});
-    // windows, lit up to the current floor
-    const glow=new THREE.MeshStandardMaterial({color:0xffd34d,emissive:0xffb020,emissiveIntensity:1.6}),dark=std({color:0x2a2350,roughness:.6}),NF=Math.max(1,nFloors()),lit=Math.round(6*Math.min(NF,opened()+1)/NF);
-    const ws=new THREE.Shape();ws.moveTo(-.15,0);ws.lineTo(.15,0);ws.lineTo(.15,.3);ws.absarc(0,.3,.15,0,Math.PI,false);ws.lineTo(-.15,0);const wg=new THREE.ShapeGeometry(ws);
-    const win=(m,x,y,z,ry)=>{const w=new THREE.Mesh(wg,m);w.position.set(x,y,z);w.rotation.y=ry;castle.add(w);
-      const fr=part(new THREE.TorusGeometry(.2,.04,6,12,Math.PI),stoneC,x+Math.sin(ry)*.01,y+.3,z+Math.cos(ry)*.01,castle);fr.rotation.y=ry;fr.castShadow=false};
-    for(let f=0;f<6;f++){const y=1.0+f*1.25;for(const an of[-.5,.5])win(f<lit?glow:dark,Math.sin(an)*1.53,y,Math.cos(an)*1.53-.4,an)}
-    for(const [x,z] of [[-3.3,2.5],[3.3,2.5]])for(let f=0;f<3;f++)win(f*2<lit?glow:dark,x,1.4+f*1.6,z+1.13,0);
-    // stars
-    const sg=new THREE.BufferGeometry(),pts=[];for(let i=0;i<220;i++)pts.push((rr()-.5)*80,8+rr()*30,-20-rr()*20);
-    sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xfff4d0,size:.18,fog:false})));
-    // light: soft hemisphere, moonlight with soft shadows, warm light at the door
-    sc.add(new THREE.HemisphereLight(0xd2c8ff,0x4a3d66,1.25));
-    const moon=new THREE.DirectionalLight(0xe6e9ff,2.1);moon.position.set(-8,16,12);moon.target.position.set(0,1,0);sc.add(moon,moon.target);
-    moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);Object.assign(moon.shadow.camera,{left:-10,right:10,top:13,bottom:-6,near:1,far:50});
-    moon.shadow.bias=-.0006;moon.shadow.normalBias=.03;
-    const lamp=new THREE.PointLight(0xffb24a,7,9,1.6);lamp.position.set(0,2.2,4);castle.add(lamp);
-    const kid=makeChild(av(),S.wear);kid.scale.setScalar(.9);kid.position.set(1.6,0,4.4);kid.rotation.y=.5;castle.add(kid);
-    const ne=makeNelka();ne.scale.setScalar(1.75);ne.position.set(-.9,0,4.2);ne.rotation.y=.55;castle.add(ne);
-    const dr=makeDragon();dr.scale.setScalar(.8);sc.add(dr);
-    return t=>{nelkaLive(ne,t,{mode:(t%9)<2.2?'wave':'point',dir:1});castle.rotation.y=Math.sin(t*.25)*.3-.2;castle.position.y=Math.sin(t*.8)*.12;pose(kid,(t%7)<1.5?'wave':'idle',t);
-      if(!RM())flames.forEach((f,i)=>f.scale.set(1,1+Math.sin(t*13+i*2)*.08,1));
-      dr.position.set(-6+Math.sin(t*.5)*1.5,8+Math.sin(t*1.7)*.4,3+Math.cos(t*.5)*1.2);dr.rotation.y=Math.cos(t*.5)>0?.6:-.6;flap(dr,t)}}}
+  const hero=`<div class="hero full${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="lbls">${lbl}</div><div class="flrlist">${floorList()}</div>
+   <div class="top htop"><h1 class="pt">${avFaceImg()}${escH(childName())}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
+   ${have.length?`<button class="hwear" type="button" onclick="wardrobeSheet()" aria-label="Šatník">${emo(have.find(x=>x.id===S.wear)?.e||have[0].e)}</button>`:''}
+   ${N>CS.CV?`<div class="flnav"><button type="button" onclick="castleView(1)" aria-label="Vyššie poschodia">▲</button><button type="button" onclick="castleView(-1)" aria-label="Nižšie poschodia">▼</button></div>`:''}
+   <div class="hchips"><button type="button" onclick="${tix?'gamesPick()':"toast('Hru dostaneš za každú zvládnutú lekciu.')"}">${emo('🎮')} Hry${tix?` <em>${tix}</em>`:''}</button>${photoChip()}</div>
+   <div class="badge2">${all?'Zámok je tvoj!':emo('🏰')+' '+(cur+1)+' / '+N}</div>
+   <div class="glass"><div class="lv"><small>${all?'Celý zámok je otvorený':'Teraz si tu'}</small><b>${FL[cur].n}</b><div class="kslots">${rsC.map((_,k)=>`<span class="${k<keys?'on':''}">${emo('🗝️')}</span>`).join('')}</div></div>${act}</div></div>`;
+  return hero}
+// owner: "Moje slovíčka" (the photo of school words) lives in the castle picture; the book goes onto a floor of the
+// castle as one of its three rooms (S.phFloor = the floor chosen; from the chip: the first open floor without own words)
+function photoFloor(){const N=nFloors(),op=opened();for(let f=Math.min(op,N-1);f<N;f++)if(!roomsOf(f).some(i=>LS()[i].cid))return f;return Math.min(op,N-1)}
+function photoFor(f){S.phFloor=f;save();photoStart()}
+function photoChip(){
+  if(S.phReady)return `<button type="button" class="ph rdy" onclick="parentGate(photoOpen)">${emo('📚')} Hotovo · otvor</button>`;
+  if(S.phJob)return `<button type="button" class="ph busy" onclick="toast('✨ Iskrík čaruje tvoje slovíčka…')">${emo('✨')} Čaruje sa…</button>`;
+  return `<button type="button" class="ph" onclick="parentGate(()=>photoFor(${photoFloor()}))">${emo('📷')} Moje slovíčka</button>`}
+function wardrobeSheet(){const have=myItems(),d=document.createElement('div');d.className='fsheet';
+  d.innerHTML=`<div class="fs-in" role="dialog" aria-modal="true" aria-label="Šatník"><div class="fs-h"><span class="n">${emo('🎩')}</span><span class="t"><b>Šatník</b><small>čo si oblečieš</small></span><button class="x" type="button" aria-label="Zavrieť">✕</button></div>
+   <div class="wardrobe2">${have.map(it=>`<button class="${S.wear===it.id?'on':''}" title="${it.n}" onclick="wearItem('${it.id}')">${emo(it.e)}</button>`).join('')}</div></div>`;
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.fs-h .x'))d.remove()});app.appendChild(d)}
+// a window picture: arched glass with the lesson's 3D picture; states lit / next / dim / dark / shut (locked floor)
+const WTEX={};
+function winTex(state,e,st){const k=state+'|'+(e||'')+'|'+(st|0);if(WTEX[k])return WTEX[k];
+  const c=document.createElement('canvas');c.width=128;c.height=152;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const col={lit:['#fff6cf','#ffc24a','#b45c10'],next:['#fffbe6','#ffd34d','#e8820f'],dim:['#a493ec','#5a46b0','#261b5c'],dark:['#3d3275','#251b52','#120d2c']}[state];
+  const draw=img=>{x.clearRect(0,0,128,152);x.save();x.beginPath();x.moveTo(0,152);x.lineTo(0,64);x.arc(64,64,64,Math.PI,0);x.lineTo(128,152);x.closePath();x.clip();
+    if(state==='shut'){x.fillStyle='#4e331d';x.fillRect(0,0,128,152);for(let i=0;i<6;i++){x.fillStyle=i%2?'#5f3f24':'#6b482a';x.fillRect(i*21.3+1,0,19.5,152)}
+      x.fillStyle='#24222c';x.fillRect(0,46,128,9);x.fillRect(0,114,128,9);x.fillRect(62,0,4,152)}
+    else{const g=x.createRadialGradient(64,70,6,64,70,112);g.addColorStop(0,col[0]);g.addColorStop(.55,col[1]);g.addColorStop(1,col[2]);
+      x.fillStyle=g;x.fillRect(0,0,128,152);if(img){x.globalAlpha=state==='dim'?.85:1;x.drawImage(img,12,14,104,104);x.globalAlpha=1}
+      if(state!=='dark'){x.font='bold 24px sans-serif';x.textAlign='center';x.textBaseline='middle';
+        for(let j=0;j<3;j++){x.fillStyle=j<st?'#ffd34d':'rgba(20,12,40,.45)';x.strokeStyle=j<st?'#8a5a00':'rgba(255,255,255,.25)';x.lineWidth=2;x.strokeText('★',36+j*28,136);x.fillText('★',36+j*28,136)}}
+      x.strokeStyle='rgba(30,18,8,.45)';x.lineWidth=10;x.beginPath();x.moveTo(0,152);x.lineTo(0,64);x.arc(64,64,64,Math.PI,0);x.lineTo(128,152);x.stroke()}
+    x.restore();tex.needsUpdate=true};
+  draw(null);const code=e&&state!=='shut'?e3code(e):'';if(code){const im=new Image();im.onload=()=>draw(im);im.src='e3/'+code+'.webp'}
+  return WTEX[k]=tex}
+// where the camera stands so the castle (or CS.CV of its floors) fills the hero above the bottom panel
+function castleFit(N,W,H,view){const {B,SH,CV}=CS,top=B+N*SH;let lo=0,hi=N;
+  if(N>CV){lo=Math.max(0,Math.min(N-CV,Math.round(view-(CV-1)/2)));hi=lo+CV}
+  const y0=lo===0?.3:fyC(lo)-.5,y1=hi>=N?top+5.9:fyC(hi)+.5,t=Math.tan(16*Math.PI/180),asp=W/H,padT=118,padB=92,uh=(H-padT-padB)/H;
+  const d=Math.max((y1-y0)/uh/2/t,6/(t*asp)),u=2*d*t/H;return {d,cy:(y0+y1)/2-(padB-padT)/2*u,lo,hi}}
+function focusFit(f,W,H){const {SH}=CS,t=Math.tan(16*Math.PI/180),asp=W/H,padT=150,padB=168,uh=Math.max(.3,(H-padT-padB)/H),y0=fyC(f)-.55,y1=fyC(f)+SH+.55;
+  const d=Math.max((y1-y0)/uh/2/t,4.6/(t*asp))+.9,u=2*d*t/H;return {d,cy:(y0+y1)/2-(padB-padT)/2*u,lo:0,hi:nFloors()}}
+function buildCastle(sc,cam,st){
+  const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,{B,SH,KW,KD}=CS,top=B+N*SH,FZ=KD/2,rm=RM();
+  sc.fog=new THREE.Fog(0x2a1d63,70,170);sc.children.filter(c=>c.isLight).forEach(l=>sc.remove(l));
+  const std=p=>new THREE.MeshStandardMaterial(p),gold=m3('#ffc93c',{metalness:.55,roughness:.35});
+  const stoneK=std({map:texRep('stone',2.4,.8),roughness:.9}),stoneL=std({map:texRep('stone',2.4,.8),color:0x8d88a6,roughness:.95}),stoneB=std({map:texRep('stone',2.4,.6),roughness:.9}),
+    stoneT=std({map:texRep('stone',1.6,Math.max(2,top/2.4)),roughness:.9}),stoneS=std({map:texRep('stone',1.5,1),roughness:.9}),stoneC=std({map:texRep('stone',.35,.35),roughness:.9}),
+    ledge=std({map:texRep('stone',3,.12),color:0xc9c0dc,roughness:.85}),roof=std({map:texRep('roof',3,1.4),roughness:.6}),
+    grass=std({map:texRep('grass',5,5),roughness:1}),rock=std({map:texRep('stone',4,1.2),color:0x9a8270,roughness:.95}),
+    cob=std({map:texRep('cobble',1,3),roughness:.95}),wood=std({map:texRep('wood',.6,.5),roughness:.78}),iron=std({color:0x2d2b36,roughness:.42,metalness:.85}),
+    pine=[std({color:0x2c6a3a,roughness:.9}),std({color:0x3b7f45,roughness:.9}),std({color:0x24593a,roughness:.9})],trunk=std({color:0x5a3b22,roughness:.9}),
+    bush=std({color:0x3b7d3f,roughness:.95}),starOff=std({color:0x4a4070,roughness:.6}),starOn=std({color:0xffd34d,emissive:0xffa400,emissiveIntensity:.8,roughness:.4});
+  const castle=new THREE.Group();sc.add(castle);const picks=[];
+  // the floating island
+  part(new THREE.CylinderGeometry(8.2,8.6,1.2,44),grass,0,-.6,0,castle).material=[rock,grass,rock];
+  part(new THREE.CylinderGeometry(8.4,3.4,4.6,44),rock,0,-3.5,0,castle);
+  const rr=texRnd(11);
+  for(let k=0;k<16;k++){const an=k/16*Math.PI*2+rr()*.2,b=part(new THREE.DodecahedronGeometry(.3+rr()*.35,0),rock,Math.cos(an)*(7.6+rr()*.5),.05,Math.sin(an)*(7.6+rr()*.5),castle);b.rotation.set(rr()*3,rr()*3,0)}
+  const path=part(new THREE.PlaneGeometry(1.8,5.6),cob,0,.012,FZ+3,castle);path.rotation.x=-Math.PI/2;path.castShadow=false;
+  for(let k=0;k<12;k++){const an=Math.PI*(1.0+k*.09),x=Math.cos(an)*6.9,z=Math.sin(an)*5.6-.4,sz=.8+rr()*.45,tr=new THREE.Group();tr.position.set(x,0,z);tr.scale.setScalar(sz);castle.add(tr);
+    part(new THREE.CylinderGeometry(.13,.18,.7,8),trunk,0,.35,0,tr);[[.95,1.2,.95],[.75,1.05,1.6],[.5,.9,2.2]].forEach(([r,h,y],q)=>part(new THREE.ConeGeometry(r,h,10),pine[q%3],0,y,0,tr))}
+  [[-2.4,5.4],[2.6,5.2],[-6.4,2.4],[6.4,2.2],[-1.9,7],[2.2,6.9]].forEach(([x,z])=>{for(let q=0;q<2;q++){const b=part(new THREE.IcosahedronGeometry(.4+rr()*.2,1),bush,x+(rr()-.5)*.5,.28,z+(rr()-.5)*.4,castle);b.scale.y=.75}});
+  // the base with the gate: arched wooden door with iron, arch stones and two torches
+  part(new THREE.BoxGeometry(KW+.5,B,KD+.5),stoneB,0,B/2,0,castle);
+  const ds=new THREE.Shape();ds.moveTo(-.72,0);ds.lineTo(.72,0);ds.lineTo(.72,.82);ds.absarc(0,.82,.72,0,Math.PI,false);ds.lineTo(-.72,0);
+  part(new THREE.ExtrudeGeometry(ds,{depth:.1,bevelEnabled:false,curveSegments:16}),wood,0,0,FZ+.2,castle);
+  const ar=part(new THREE.TorusGeometry(.82,.11,8,20,Math.PI),stoneC,0,.82,FZ+.27,castle);ar.scale.z=.6;
+  [.35,.95].forEach(y=>part(new THREE.BoxGeometry(1.36,.06,.04),iron,0,y,FZ+.32,castle));
+  part(new THREE.TorusGeometry(.08,.018,6,12),iron,.28,.7,FZ+.34,castle);
+  const flameM=std({color:0xffb84a,emissive:0xff7a1a,emissiveIntensity:1.6});
+  const flames=[-1,1].map(sg=>{part(new THREE.CylinderGeometry(.07,.045,.13,8),iron,sg*1.15,1.25,FZ+.32,castle);return part(new THREE.ConeGeometry(.065,.24,8),flameM,sg*1.15,1.42,FZ+.32,castle)});
+  // the storeys: one per floor, three windows each (= its rooms), a stone ledge under each
+  const glowM=()=>new THREE.MeshBasicMaterial({map:texDraw('glow'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8});
+  const pulses=[],wg=new THREE.PlaneGeometry(1.36,1.62);
+  const FG=[],WM=[],WN=[];
+  for(let f=0;f<N;f++){const yW=fyC(f),G=new THREE.Group();G.position.set(0,yW+SH/2,0);castle.add(G);FG.push(G);WM.push([]);WN.push([]);const y=-SH/2,locked=f>op,rs=roomsOf(f),nr=f===cur&&!all&&!doorReady(f)?nextRoom(f):-1;
+    const wall=part(new THREE.BoxGeometry(KW,SH,KD),locked?stoneL:stoneK,0,y+SH/2,0,G);wall.userData={fl:f};picks.push(wall);
+    part(new THREE.BoxGeometry(KW+.34,.2,KD+.34),ledge,0,y+.05,0,G);
+    for(let k=0;k<3;k++){const x=(k-1)*2.2,i=rs[k],has=i!==undefined,stt=has?S.stars[lk(i)]||0:0;
+      const state=locked?'shut':!has?'dark':i===nr?'next':hasKey(i)?'lit':f<=op?'dim':'dark';
+      const mat=state==='shut'?std({map:winTex('shut'),transparent:true,alphaTest:.5,roughness:.8}):new THREE.MeshBasicMaterial({map:winTex(state,has?LS()[i].i:'',stt),transparent:true,alphaTest:.5});
+      const w=new THREE.Mesh(wg,mat);w.position.set(x,y+1.31,FZ+.02);G.add(w);WN[f].push(w);if(state!=='shut')WM[f].push(mat);w.userData={fl:f,room:has?i:undefined};picks.push(w);
+      const fr=part(new THREE.TorusGeometry(.71,.08,6,16,Math.PI),stoneC,x,y+1.31+.13,FZ+.03,G);fr.castShadow=false;
+      [-1,1].forEach(sg=>part(new THREE.BoxGeometry(.12,.94,.12),stoneC,x+sg*.72,y+1.31-.34,FZ+.03,G).castShadow=false);
+      part(new THREE.BoxGeometry(1.62,.1,.26),stoneC,x,y+.47,FZ+.1,G);
+      if(state==='next'){const g=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),glowM());g.position.set(x,y+1.3,FZ+.006);G.add(g);pulses.push(g)}}}
+  part(new THREE.BoxGeometry(KW+.44,.32,KD+.44),ledge,0,top+.16,0,castle);
+  for(let x=-3.3;x<=3.35;x+=.95){part(new THREE.BoxGeometry(.5,.55,.5),stoneC,x,top+.58,FZ,castle);part(new THREE.BoxGeometry(.5,.55,.5),stoneC,x,top+.58,-FZ,castle)}
+  for(let z=-1.4;z<=1.45;z+=.95){part(new THREE.BoxGeometry(.5,.55,.5),stoneC,KW/2,top+.58,z,castle);part(new THREE.BoxGeometry(.5,.55,.5),stoneC,-KW/2,top+.58,z,castle)}
+  // the star tower on top (Hviezdna veža) with a golden star
+  part(new THREE.CylinderGeometry(1.25,1.32,2.4,28),stoneS,0,top+1.5,-.4,castle);
+  part(new THREE.CylinderGeometry(1.42,1.3,.26,28),stoneC,0,top+2.8,-.4,castle);
+  part(new THREE.ConeGeometry(1.45,3.2,28,1,true),roof,0,top+4.5,-.4,castle);
+  const tw=new THREE.Mesh(new THREE.PlaneGeometry(.42,.7),new THREE.MeshBasicMaterial({color:all?0xffd34d:0x2a2350}));tw.position.set(0,top+1.6,.87);castle.add(tw);
+  const ss=new THREE.Shape();for(let k=0;k<10;k++){const a=Math.PI/2+k*Math.PI/5,r=k%2?.2:.48;ss[k?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
+  const star=part(new THREE.ExtrudeGeometry(ss,{depth:.12,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:1}),std({color:0xffd34d,emissive:0xffb020,emissiveIntensity:all?1.4:.6,metalness:.4,roughness:.35}),0,top+6.55,-.46,castle);
+  // round towers: two in front at the sides, two behind; their slit windows glow on open floors
+  const tower=(x,z,rad,h,rh,lit)=>{part(new THREE.CylinderGeometry(rad,rad*1.06,h,28),stoneT,x,h/2,z,castle);
+    part(new THREE.CylinderGeometry(rad*1.14,rad*1.05,.3,28),stoneC,x,h+.05,z,castle);
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2,b=part(new THREE.BoxGeometry(.34,.36,.26),stoneC,x+Math.cos(a)*rad*1.06,h+.37,z+Math.sin(a)*rad*1.06,castle);b.rotation.y=-a}
+    part(new THREE.ConeGeometry(rad*1.04,rh,28,1,true),roof,x,h+.22+rh/2,z,castle);
+    part(new THREE.CylinderGeometry(.04,.04,1.1,6),iron,x,h+rh+.65,z,castle);
+    const fg=new THREE.Mesh(new THREE.PlaneGeometry(.7,.38),std({color:0xffc93c,side:THREE.DoubleSide,roughness:.7}));fg.position.set(x+.36,h+rh+1,z);castle.add(fg);
+    if(lit)for(let f=0;f<N;f++){const s=new THREE.Mesh(new THREE.PlaneGeometry(.2,.46),new THREE.MeshBasicMaterial({color:f<=op?0xffc44a:0x221c40}));s.position.set(x,fyC(f)+1.25,z+rad+.01);castle.add(s)}};
+  tower(-2.7,-2.5,.95,top+1.9,2.3,false);tower(2.7,-2.5,.95,top+1.9,2.3,false);
+  tower(-4.45,.9,1.12,top+1.1,2.7,true);tower(4.45,.9,1.12,top+1.1,2.7,true);
+  // the balcony of the current floor, with the child, Nelka and Iskrík
+  const bf=all?N-1:cur,BG=FG[bf],by=-SH/2,byW=fyC(bf);
+  part(new THREE.BoxGeometry(KW+.7,.22,1.35),ledge,0,by+.02,FZ+.6,BG);
+  for(let x=-3.6;x<=3.65;x+=.6)if(Math.abs(x)>3.0)part(new THREE.BoxGeometry(.09,.42,.09),stoneC,x,by+.33,FZ+1.18,BG);
+  [-1,1].forEach(sg=>part(new THREE.BoxGeometry(.7,.08,.12),stoneC,sg*3.35,by+.56,FZ+1.18,BG));
+  const kid=makeChild(av(),S.wear);kid.scale.setScalar(.42);kid.position.set(3.3,by+.13,FZ+.72);kid.rotation.y=-.1;BG.add(kid);
+  const ne=makeNelka();ne.scale.setScalar(.8);ne.position.set(-3.3,by+.13,FZ+.72);ne.rotation.y=.35;BG.add(ne);
+  // the bubble round a chosen floor (owner: the floor puffs up like a bubble, no new screen)
+  const bub=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));bub.visible=false;castle.add(bub);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.022,8,64),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));rim.visible=false;castle.add(rim);
+  const focL=new THREE.PointLight(0xffd59a,0,12,1.4);castle.add(focL);
+  const dr=makeDragon();dr.scale.setScalar(.72);castle.add(dr);
+  // sky: stars and the moon
+  const sg=new THREE.BufferGeometry(),pts=[];for(let i=0;i<260;i++)pts.push((rr()-.5)*130,-8+rr()*(top+50),-45-rr()*25);
+  sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xfff4d0,size:.28,fog:false})));
+  const moonM=new THREE.Mesh(new THREE.SphereGeometry(2.4,24,16),new THREE.MeshBasicMaterial({color:0xfff2d2,fog:false}));moonM.position.set(-15,top+3,-42);sc.add(moonM);
+  const mg=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({map:texDraw('glow'),transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));mg.position.set(-15,top+3,-43);sc.add(mg);
+  // light: soft hemisphere, moonlight with soft shadows, warm light at the gate and at the current floor
+  const hemi=new THREE.HemisphereLight(0xd2c8ff,0x4a3d66,1.3);sc.add(hemi);
+  const moon=new THREE.DirectionalLight(0xe6e9ff,2.1);moon.position.set(-9,top+9,14);moon.target.position.set(0,top/2,0);sc.add(moon,moon.target);
+  moon.castShadow=true;moon.shadow.mapSize.set(1536,1536);const sb=top/2+9;Object.assign(moon.shadow.camera,{left:-sb,right:sb,top:sb,bottom:-sb,near:1,far:top+60});
+  moon.shadow.bias=-.0006;moon.shadow.normalBias=.03;
+  const lamp=new THREE.PointLight(0xffb24a,6,7,1.6);lamp.position.set(0,1.3,FZ+1.6);castle.add(lamp);
+  const warm=new THREE.PointLight(0xffc26a,9,9,1.5);warm.position.set(0,1.5-SH/2,FZ+2.6);BG.add(warm);
+  st&&(st.castle=true,st.picks=picks,st.wins=WN,st.fg=FG);
+  const W=CAS.W||cam.aspect*600,H=CAS.H||600;let cy=null,cd=null,fa=0,fAt=0,lastF=-1;
+  return t=>{const F=st?CAS.focus:-1,ff=F>=0&&F<N;if(F!==lastF){lastF=F;fAt=t}
+    const fit=ff?focusFit(F,W,H):castleFit(N,W,H,CAS.view),a=ff?.07:rm?.16:.16+Math.sin(t*.13)*.05,k=rm?1:.09;
+    cy=cy===null?fit.cy:cy+(fit.cy-cy)*k;cd=cd===null?fit.d:cd+(fit.d-cd)*k;fa+=((ff?1:0)-fa)*(rm?1:.1);
+    cam.position.set(Math.sin(a)*cd,cy+cd*.05,Math.cos(a)*cd);cam.lookAt(0,cy,0);cam.updateMatrixWorld();
+    // the chosen floor puffs up and comes forward, the rest of the castle goes dim
+    FG.forEach((G,f)=>{const on=ff&&f===F,p=Math.min(1,(t-fAt)/.65),q=p-1,back=1+2.7*q*q*q+1.7*q*q;
+      const sT=on?(rm?1.1:1+.1*back+Math.sin(t*2.2)*.006):1;G.scale.setScalar(on?sT:G.scale.x+(1-G.scale.x)*.15);
+      G.position.z+=((on?.9:0)-G.position.z)*(rm?1:.12);
+      WM[f].forEach(m=>m.color.setScalar(1-(ff&&!on?.62*fa:0)))});
+    hemi.intensity=1.3*(1-.5*fa);moon.intensity=2.1*(1-.45*fa);
+    if(ff){const G=FG[F],sc2=G.scale.x;bub.visible=rim.visible=true;bub.position.set(0,G.position.y,G.position.z+.2);bub.scale.set(KW*.74*sc2,SH*.98*sc2,KD*.62*sc2);
+      rim.position.set(0,G.position.y,G.position.z+KD/2+.35);rim.scale.set(KW*.66*sc2,SH*.86*sc2,1);focL.position.set(0,G.position.y+.3,G.position.z+KD/2+3)}
+    bub.material.opacity=.1*fa;rim.material.opacity=.55*fa;focL.intensity=10*fa;if(fa<.02)bub.visible=rim.visible=false;
+    castleLabels(cam,W,H,fit);
+    nelkaLive(ne,t,{mode:(t%9)<2.2?'wave':'point',dir:1});pose(kid,(t%7)<1.5?'wave':'idle',t);
+    if(!rm){flames.forEach((f,i)=>f.scale.set(1,1+Math.sin(t*13+i*2)*.08,1));star.rotation.y=t*.8;pulses.forEach(g=>{const s=1+Math.sin(t*3.2)*.12;g.scale.set(s,s,1);g.material.opacity=.6+Math.sin(t*3.2)*.25})}
+    const da=t*.42;dr.position.set(Math.sin(da)*6.8,byW+SH*.75+Math.sin(t*1.7)*.3,1+Math.cos(da)*5.6);dr.rotation.y=Math.atan2(Math.cos(da)*6.8,-Math.sin(da)*5.6);flap(dr,t)}}
+// the storey labels follow the castle on screen
+const LV3=typeof THREE!=='undefined'?new THREE.Vector3():null;
+function castleLabels(cam,W,H,fit){if(!LV3)return;const N=nFloors();
+  if(ST&&ST.wins&&CAS.focus>=0){const ws=ST.wins[CAS.focus]||[],G=ST.fg[CAS.focus];
+    ws.forEach((w,k)=>{const b=document.getElementById('wc'+k);if(!b)return;w.getWorldPosition(LV3);LV3.y-=.98*G.scale.x;LV3.project(cam);
+      b.style.transform=`translate(${((LV3.x+1)/2*W).toFixed(1)}px,${((1-LV3.y)/2*H).toFixed(1)}px) translate(-50%,-30%)`})}
+  for(let f=0;f<N;f++){const b=document.getElementById('fl3-'+f);if(!b)continue;
+    LV3.set(0,fyC(f)+.12,CS.KD/2+.25).project(cam);const x=(LV3.x+1)/2*W,y=(1-LV3.y)/2*H,off=f<fit.lo||f>=fit.hi||y<112||y>H-88;
+    b.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;b.classList.toggle('off',off)}}
 // The castle is first drawn as a still picture (works wherever the header face works); the moving 3D castle replaces it
 // only after its first frames are checked to really contain pixels - some phones run the loop but show nothing.
-function castleStill(w,h){const key=['castle',opened(),nFloors(),JSON.stringify(av()),S.wear,w,h].join('|');if(SNAP[key]!==undefined)return SNAP[key];
+function castleStill(w,h){const key=['castle',opened(),nFloors(),CAS.view,(S.route||[]).map(k=>S.stars[k]|0).join(''),JSON.stringify(av()),S.wear,w,h].join('|');if(SNAP[key]!==undefined)return SNAP[key];
   const r=G3&&getR3();if(!r)return '';
   try{const old=new THREE.Vector2();r.getSize(old);const oldPR=r.getPixelRatio();r.setPixelRatio(2);r.setSize(w,h,false);
-    const sc=new THREE.Scene();lights3(sc);const cam=new THREE.PerspectiveCamera(32,w/h,.1,100);const upd=buildCastle(sc,cam);upd(0);r.render(sc,cam);
+    const sc=new THREE.Scene();lights3(sc);const cam=new THREE.PerspectiveCamera(32,w/h,.1,200);const upd=buildCastle(sc,cam);upd(0);r.render(sc,cam);
     const url=r.domElement.toDataURL('image/png');free3(sc);r.setPixelRatio(oldPR);if(old.x)r.setSize(old.x,old.y,false);
     dbg('castle still',url.length);return SNAP[key]=url}catch(e){dbg('castle still failed',e);return ''}}
 function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)return;el.querySelectorAll('img.still').forEach(x=>x.remove());
-  const W=el.clientWidth||340,H=el.clientHeight||330,still=castleStill(W,H);
+  const W=el.clientWidth||340,H=el.clientHeight||600;CAS.W=W;CAS.H=H;const still=castleStill(W,H);
   if(still){const im=document.createElement('img');im.className='still';im.src=still;im.alt='';el.prepend(im)}else el.classList.add('no3d');
-  const st=stage(el,buildCastle);if(!st)return;
+  const st=stage(el,buildCastle);if(!st)return;st.cam.far=200;st.cam.updateProjectionMatrix();
   st.verify=ok=>{dbg('live castle pixels',ok);const im=el.querySelector('img.still');
-    if(ok){if(im)im.remove()}else{stageStop();st.r.domElement.remove();if(!im)el.classList.add('no3d')}}}
+    if(ok){if(im)im.remove()}else{stageStop();st.r.domElement.remove();if(!im)el.classList.add('no3d')}};
+  // a tap on a window starts its lesson, a tap on a storey opens its rooms
+  let pd=null;el.onpointerdown=e=>{pd=[e.clientX,e.clientY]};
+  el.onpointerup=e=>{const p=pd;pd=null;if(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])>12||e.target.tagName!=='CANVAS'||!ST||!ST.castle)return;
+    const rc=el.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,ST.cam);
+    const h=ray.intersectObjects(ST.picks,false)[0];if(!h){castleUnfocus();return}const u=h.object.userData;
+    if(CAS.focus>=0&&u.fl===CAS.focus){if(u.room!==undefined){SFX.pop();start(u.room)}return}
+    castleFocus(u.fl)};}
+// owner: a chosen floor puffs up in the castle like a bubble (no new screen): its windows are the rooms, names under
+// them; at the bottom the floor's door and "Moje slovíčka"; a tap beside the floor or ✕ goes back to the whole castle
+function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f<0||f>=N)return;
+  if(f>op){SFX.bad();toast(`🔒 Najprv otvor dvere na poschodí ${f}. ${FL[f-1]?FL[f-1].n:''}`);return}
+  const el=document.getElementById('hero3d');if(!el||!(ST&&ST.castle))return floorSheet(f);
+  if(CAS.focus===f)return;CAS.focus=f;SFX.pop();el.classList.add('focus');
+  const rs=roomsOf(f),kf=floorKeys(f),done=f<op,last=f===N-1,rw=rewardOf(f),ready=doorReady(f),cur=Math.min(op,N-1),nr=f===cur&&op<N&&!ready?nextRoom(f):-1;
+  const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
+  const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="start(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
+  const my=own.length?`<button class="fp-my" type="button" onclick="parentGate(()=>editOwn('${own[0].cid}'))">✏️ Moje slovíčka</button>`:`<button class="fp-my" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka</button>`;
+  const sub=done?`${emo('✅')} Poschodie je hotové`:ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-kf} ${rs.length-kf===1?'kľúčik':'kľúčiky'} · ${emo(rw.e)} ${rw.n}`;
+  let u=el.querySelector('.focusui');if(u)u.remove();u=document.createElement('div');u.className='focusui';
+  u.innerHTML=`${caps}<div class="fpanel"><button class="fp-x" type="button" onclick="castleUnfocus()" aria-label="Späť na celý zámok">✕</button>
+   <div class="fp-t"><small>${f+1}. poschodie · ${kf} / ${rs.length} ${emo('🗝️')}</small><b>${escH(FL[f].n)}</b><span>${sub}</span></div>
+   <div class="fp-b">${ready?`<button class="play" type="button" onclick="openDoor(${f})">Otvoriť ${emo('🗝️')}</button>`:''}${my}</div></div>`;
+  el.appendChild(u)}
+function castleUnfocus(){if(CAS.focus<0)return;CAS.focus=-1;const el=document.getElementById('hero3d');if(!el)return;el.classList.remove('focus');
+  const u=el.querySelector('.focusui');if(u){u.classList.add('out');setTimeout(()=>u.remove(),200)}}
 function wearItem(id){S.wear=S.wear===id?'':id;save();SFX.pop();home();const it=ITEMS.find(x=>x.id===S.wear);if(it)toast(childName()+' má na sebe: '+it.n)}
 // the door ceremony: key turns, door opens, reward appears; then the next floor is unlocked
 function openDoor(f){
@@ -691,8 +926,8 @@ function openDoor(f){
   const prevWear=S.wear,it=rewardOf(f);S.open=f+1;
   if(it.id){S.wear=it.id;myItems();if(!S.items.includes(it.id))S.items.push(it.id)}else{S.xp+=30;S.tix=Math.min(TIX_MAX,(S.tix|0)+1)}
   save();
-  const last=f===nFloors()-1,txt=`<h1>${last?'Našiel si poklad hradu!':'Dvere sú otvorené!'}</h1>
-   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.bonus?'30 srdiečok a hru navyše':it.n}.${!last?' Hore ťa čaká '+FLOORS_()[f+1].n+'.':' Si pánom celého hradu!'}</p>
+  const last=f===nFloors()-1,txt=`<h1>${last?'Našiel si poklad zámku!':'Dvere sú otvorené!'}</h1>
+   <p>${escH(childName())} dostal${av().g==='m'?'':'a'} ${emo(it.e)} ${it.bonus?'30 srdiečok a hru navyše':it.n}.${!last?' Hore ťa čaká '+FLOORS_()[f+1].n+'.':' Si pánom celého zámku!'}</p>
    <button class="btn ok" onclick="ceremonyDone()">Ďalej ▶</button>`;
   const d=document.createElement('div');d.id='ceremony';
   if(!G3||G3LOST){ // no 3D: the 2D door
@@ -787,12 +1022,10 @@ function home(){
   if(pendingUpdate&&NB&&NB.applyUpdate){pendingUpdate=false;NB.applyUpdate();return}
   if(!authorized())return gate();
   if(!S.avOk)return avPick();
-  app.innerHTML=`<div class="top"><h1 class="pt">${avFaceImg()}${escH(childName())}</h1><span class="pill" title="srdiečka">🔥 ${S.streak} · ${HEART} ${S.xp}</span><button class="x" onclick="settings()" aria-label="Nastavenia">⚙️</button></div>
-  ${schoolCard()}${castleHtml()}${libraryHtml()}
-  <p class="note">Za každú zvládnutú izbu dostaneš kľúčik. Tri kľúčiky otvoria čarovné dvere na ďalšie poschodie. V Kúzelnej knižnici sú knihy so slovíčkami, ktoré si odfotíš.</p>`;
+  app.innerHTML=castleHtml();
   castleStage();
-  // a book just made from a photo: show it on its shelf
-  if(S.newBook){const nb=document.querySelector('.book.nb');S.newBook=null;save();if(nb)setTimeout(()=>{nb.scrollIntoView({block:'center',behavior:'smooth'});burst(60)},300)}
+  // a book just made from a photo: show its floor
+  if(S.newBook){const id=S.newBook;S.newBook=null;save();const f=floorOf(keyIdx('c'+id));if(f>=0)setTimeout(()=>{if(document.getElementById('hero3d')){castleFocus(f);burst(60)}},700)}
 }
 
 function settings(){
@@ -802,7 +1035,7 @@ function settings(){
   ${accountBox()}
   <div class="q" style="text-align:left;font-size:19px">Moja postavička</div>
   <button class="btn ok" onclick="avPick()">${avFaceImg()}${escH(childName())} · zmeniť</button>
-  <p class="note" style="text-align:left;margin-top:6px">Hradom ťa sprevádza dráčik ${GUIDE.nm} 🐉.</p>
+  <p class="note" style="text-align:left;margin-top:6px">Zámkom ťa sprevádza dráčik ${GUIDE.nm} 🐉.</p>
   <div class="q" style="text-align:left;font-size:19px">Prízvuk</div>
   <div class="seg">${seg('acc','GB','🇬🇧 Britský')}${seg('acc','US','🇺🇸 Americký')}</div>
   <div class="q" style="text-align:left;font-size:19px">Rýchlosť</div>
@@ -844,8 +1077,10 @@ function voicePicker(){
 function pickVoice(name){S.vsel=Object.assign({},S.vsel,{[vKey()]:name});save();syncVoice();voicePicker();setTimeout(()=>speak(petHi()),150)}
 function setOpt(k,v){S[k]=v;save();settings();if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?petHi():'Hello!')}
 
-function start(i){
+// owner: the door with Nelka comes when the child picks a lesson; a tap on the door opens it and the lesson begins
+function start(i,go){
   if(!roomOpen(i)){toast('🔒 Táto izba je ešte zamknutá.');return home()}
+  if(!go&&LS()[i]){const f=floorOf(i),fl=f>=0?FLOORS_()[f]:null;return startTap(()=>start(i,true),(fl?fl.n+' · ':'')+LS()[i].n)}
   const t=LS()[i],kinds=sayOn()?['pic','en2sk','say','listen','sk2en','type']:['pic','en2sk','listen','sk2en','type'],nk=kinds.length;
   let ws=sh(t.w);while(ws.length<10)ws=ws.concat(sh(t.w));ws=ws.slice(0,10);ws=ws.map((w,k)=>kinds[k%nk]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%nk]]);
   L={i,hearts:3,done:0,total:10,miss:0,combo:0,q:ws.map(x=>({w:x[0],k:x[1]})),sel:null};
@@ -962,7 +1197,7 @@ function end(win){
       :coach('Zopakujeme si ešte jednu? 📚','Tu ti chýbajú hviezdičky: '+LS()[nx].i+' '+LS()[nx].n,cDelay)}
     ${doorNow?`<button class="btn ok next" onclick="home()">🚪 Ísť k dverám ▶</button>`:nx>=0?`<button class="btn ok next" onclick="start(${nx})">${nx===nextInRoute(i)?'Áno, ďalšia lekcia ▶':'Áno, zopakovať ▶'}</button>`:''}
     ${S.tix?`<button class="btn" style="background:linear-gradient(160deg,#5fd38a,#2f9e55);border-bottom-color:#237a40" onclick="gamesPick()">🎮 Zahrať si hru (máš ${S.tix})</button>`:''}
-    <button class="btn" onclick="start(${i})">Skúsiť znova</button><button class="btn" onclick="home()">Späť do hradu</button></div>`;
+    <button class="btn" onclick="start(${i})">Skúsiť znova</button><button class="btn" onclick="home()">Späť do zámku</button></div>`;
     SFX.win();burst(st===3?110:st===2?80:50);
     for(let k=0;k<st;k++)setTimeout(()=>{const e=document.getElementById('st'+k);if(e){e.className='on';SFX.star(k)}},650+k*420);
     const xe=document.getElementById('xpn'),t0=performance.now();(function c(now){const p=Math.min(1,(now-t0)/1200);if(document.body.contains(xe)){const v=Math.round(gain*p);if(v!==+xe.textContent&&v%2===0)SFX.tick(v/2);xe.textContent=v;const w=document.getElementById('xpw');if(w)w.textContent=heartWord(v);if(p<1)requestAnimationFrame(c)}})(t0);
@@ -1008,7 +1243,7 @@ function gate(){
     body=`<div class="big">🔒</div><h1>Bez povolenia</h1><p>Autor aplikácie povolenie pre toto zariadenie neudelil. Ak si myslíš, že ide o omyl, ozvi sa mu.</p>
     <button class="btn" onclick="gateCheck(true)">Skontrolovať znova</button>`;
   }else{
-    body=`<div class="big">🏰</div><h1>Ahoj! 👋</h1><p>Na spustenie Začarovaného hradu potrebuješ povolenie od autora aplikácie. Stačí ťuknúť na tlačidlo.</p>
+    body=`<div class="big">🏰</div><h1>Ahoj! 👋</h1><p>Na spustenie Tajomného zámku potrebuješ povolenie od autora aplikácie. Stačí ťuknúť na tlačidlo.</p>
     <button class="btn ok" id="greq" onclick="gateRequest()">Požiadať o povolenie</button>
     <button class="btn ok" style="margin-top:18px" onclick="restoreScreen()">🔑 Už mám účet (nový telefón)</button>`;
   }
@@ -1021,7 +1256,7 @@ async function deviceLabel(){let m='';
   try{if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){const h=await navigator.userAgentData.getHighEntropyValues(['model','platform']);m=[h.platform,h.model].filter(Boolean).join(' ')}}catch(e){}
   if(!m||m==='Android'||/^Android\s*$/.test(m)){const u=navigator.userAgent,a=u.match(/Android[^;)]*;\s*([^;)]+?)(?: Build|\))/);
     m=a&&a[1]&&a[1]!=='K'?'Android '+a[1]:/iPhone|iPad/.test(u)?(u.match(/iPhone|iPad/)[0]):/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'neznáme zariadenie'}
-  return ('Hrad · '+m).slice(0,60)}
+  return ('Zámok · '+m).slice(0,60)}
 async function gateRequest(){
   $('#greq').disabled=true;const name=await deviceLabel();$('#gmsg').textContent='Posielam žiadosť…';
   try{const st=await authApi('request','&name='+encodeURIComponent(name));if(st===null)throw 0;S.name=name;S.auth=st||'pending';save()}
@@ -1118,7 +1353,7 @@ const cleanEmoji=x=>{x=String(x||'').trim();return /[A-Za-z0-9<>"'`\\&]/.test(x)
 let PH=null;
 function photoStart(){
   setOpen=true;PH=null;
-  app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">Lekcia z fotky</h1></div>
+  app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">Moje slovíčka</h1></div>
   ${coach('Odfoť slovíčka a ja z nich spravím lekciu! 📷','Môže to byť strana z učebnice, pracovný list alebo zoznam napísaný na papieri.',0)}
   <label class="btn ok next" for="ph1" style="text-align:center">📷 Odfotiť</label>
   <input id="ph1" type="file" accept="image/*" capture="environment" hidden onchange="photoPicked(this)">
@@ -1226,8 +1461,9 @@ function renderEditor(){
     <button class="x" onclick="PH.words.splice(${k},1);renderEditor()" aria-label="Zmazať">✕</button></div>
     ${w.bad?`<div class="gsug" id="wg${k}">${emo('⚠️')} ${w.bad.spell?`Slovo „${escH(w.bad.spell==='en'?w.en:w.sk)}“ nie je v slovníku, skontroluj pravopis.${w.bad.sk||w.bad.en?' Návrh:':''}`:w.bad.sk||w.bad.en?'Google prekladá inak. Oprav alebo použi:':'Google prekladá inak. Skontroluj preklad.'}${w.bad.sk&&nrm(w.bad.sk)!==nrm(w.sk)?`<button onclick="wUseG(${k},'sk')">🇸🇰 ${escH(w.bad.sk)}</button>`:''}${w.bad.en&&nrm(w.bad.en)!==nrm(w.en)?`<button onclick="wUseG(${k},'en')">🇬🇧 ${escH(w.bad.en)}</button>`:''}</div>`:''}`).join('');
   const pl=(v,ic,b,sm)=>`<button class="pl${PH.place===v?' on':''}" onclick="PH.place='${v}';renderEditor()"><span>${emo(ic)}</span><span><b>${b}</b><small>${sm}</small></span></button>`;
-  const place=isNew?`<div class="q eh">Kam s novými slovíčkami?</div><div class="place two">${pl('now','🏰','Hneď do hry','izba na tvojom poschodí')}${pl('lib','📚','Do knižnice','mimo hradu')}</div>
-    ${full?`<p class="note" style="color:var(--bad);margin:6px 0 0">Knižnica je plná (${OWN_MAX} kníh): staršiu knihu najprv zmaž.</p>`:''}`:'';
+  const pf=Math.max(0,Math.min(nFloors()-1,S.phFloor!=null?S.phFloor|0:photoFloor())),pfn=FLOORS_()[pf];
+  const place=isNew?`<p class="note eh-fl">${emo('🏰')} Moje slovíčka budú izbou na poschodí <b>${pf+1}. ${pfn?escH(pfn.n):''}</b></p>
+    ${full?`<p class="note" style="color:var(--bad);margin:6px 0 0">Máš už ${OWN_MAX} kníh slovíčok: staršiu najprv zmaž.</p>`:''}`:'';
   const head=target?`<div class="eh-book">${emo(target.i||'📷')}<b>${escH(target.n)}</b></div>`:`<div class="eh-row"><div class="eh-ic">${emo(PH.icon)}</div>
     <input class="in" id="ptitle" value="${escH(PH.title)}" placeholder="Názov knihy" oninput="PH.title=this.value" maxlength="30"></div>
     ${isNew&&PH.sug.length>1?`<div class="chips">${PH.sug.map((t,k)=>`<button class="chip${t===PH.title?' on':''}" onclick="PH.title=PH.sug[${k}];renderEditor()">${escH(t)}</button>`).join('')}</div>`:''}
@@ -1350,9 +1586,9 @@ function ownSaveNow(){
     if(pid){if(lib.includes(pid))lib.push(...fresh);else{const p=S.route.indexOf('c'+pid);if(p>=0)S.route.splice(p+1,0,...keys);else routeInsert(keys,true)}}
     else if(PH.place==='lib')lib.push(...fresh);
     else if(PH.place==='end')S.route.push(...keys);
-    else routeInsert(keys,true)}
+    else routeInsert(keys,true,S.phFloor!=null?S.phFloor:photoFloor())}
   const added=!!target,where=PH.place;S.newBook=made[0].id;save();PH=null;home();SFX.win();burst(70);
-  toast(added?'🎉 Slovíčka sú pridané do knihy '+title+'!':where==='lib'?'📚 Kniha je v Kúzelnej knižnici!':where==='end'?'🏰 Kniha je na konci hradu!':pid?'🎉 Kniha je uložená!':'🏰 Nová izba je na tvojom poschodí!')}
+  toast(added?'🎉 Slovíčka sú pridané do knihy '+title+'!':where==='lib'?'📚 Kniha je v Kúzelnej knižnici!':where==='end'?'🏰 Kniha je na konci zámku!':pid?'🎉 Kniha je uložená!':'🏰 Moje slovíčka sú na poschodí '+((S.phFloor|0)+1)+'!')}
 function editOwn(id){const c=(S.custom||[]).find(x=>x.id===id);if(!c)return;
   ownEditor({title:c.n,icon:c.i,words:c.w.map(w=>({en:w[0],sk:w[1],emoji:w[2]||''}))},id)}
 function ownDelete(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Naozaj zmazať? Klepni ešte raz';return}
@@ -1609,7 +1845,7 @@ const guideImg=()=>{const u=snap('nelka',null,'',120,140);return u?`<img class="
 // ---- Character picker: boy or girl, name, hair style and colours (first start, and from settings) ----
 let AV=null;
 function avPick(){L=null;setOpen=false;petOpen=true;AV=av();
-  app.innerHTML=`<div class="top">${S.avOk?'<button class="x" onclick="home()" aria-label="Späť">✕</button>':''}<h1 style="flex:1">Kto pôjde do hradu? 🏰</h1></div>
+  app.innerHTML=`<div class="top">${S.avOk?'<button class="x" onclick="home()" aria-label="Späť">✕</button>':''}<h1 style="flex:1">Kto pôjde do zámku? 🏰</h1></div>
   <div class="av3d${G3?'':' no3d'}" id="av3d"><div class="fb" id="avbig"></div></div>
   <div class="q" style="text-align:left;font-size:17px;margin:4px 0 6px">Ako sa voláš?</div>
   <input class="in" id="avname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Tvoje meno">
@@ -1717,7 +1953,7 @@ function snakeDraw(now){const s=SN;if(!s||!document.body.contains(s.cv))return;
 function snakeEnd(win,why){const s=SN;s.over=true;s.run=false;const gain=s.score*2;S.xp+=gain;save();
   if(win){SFX.win();burst(110)}else SFX.lose();
   $('#snov').innerHTML=`<div class="sn-end">${coach(win?`Výborne! Našiel si všetkých ${SN_WIN} slovíčok! 🎉`:`${why} 🐍`,`Nazbieral si ${s.score} ${s.score===1?'slovíčko':s.score>=2&&s.score<=4?'slovíčka':'slovíčok'} · +${gain} ${heartWord(gain)} ${HEART}`,200)}
-   ${(S.tix|0)>0?`<button class="btn ok" onclick="snakeStart()">Hrať znova (${S.tix}) ▶</button><button class="btn" onclick="snakeQuit();gamesPick()">Iná hra</button>`:''}<button class="btn" onclick="snakeQuit()">Späť do hradu</button></div>`;
+   ${(S.tix|0)>0?`<button class="btn ok" onclick="snakeStart()">Hrať znova (${S.tix}) ▶</button><button class="btn" onclick="snakeQuit();gamesPick()">Iná hra</button>`:''}<button class="btn" onclick="snakeQuit()">Späť do zámku</button></div>`;
   setTimeout(()=>speak(win?'Fantastic! You found them all!':'Good try!'),400)}
 function snakeQuit(){if(SN){SN.over=true;SN=null}home()}
 
@@ -1739,7 +1975,7 @@ function schoolCard(){
 // the spell scene: the photo floats, Iskrík breathes sparkles on it, letters fly out of it
 function spellScreen(image){
   app.innerHTML=`<div class="spell"><div class="spell3d${G3?'':' no3d'}" id="spell3d"><div class="fb">${emo('🐉')}${emo('📷')}</div></div>
-   <h1>Iskrík čaruje! ✨</h1><p>Z tvojej fotky robí novú knihu do Kúzelnej knižnice. Chvíľu to potrvá – medzitým sa môžeš učiť. Keď bude kniha hotová, dám ti vedieť.</p>
+   <h1>Iskrík čaruje! ✨</h1><p>Z tvojej fotky čaruje Moje slovíčka. Chvíľu to potrvá – medzitým sa môžeš učiť. Keď budú hotové, dám ti vedieť.</p>
    <button class="btn ok next" onclick="home()">Rozumiem 👍</button></div>`;
   try{SFX.combo()}catch(e){}
   if(!G3)return;
@@ -1796,7 +2032,7 @@ function useTicket(){if((S.tix|0)<1){toast('Hru dostaneš za každú zvládnutú
 function gameEnd(el,win,score,gain,why,again,unit){S.xp+=gain;save();if(win){SFX.win();burst(110)}else SFX.lose();
   const u=unit||['slovíčko','slovíčka','slovíčok'];
   el.innerHTML=`<div class="sn-end">${coach(win?'Výborne! 🎉':why,`${score} ${score===1?u[0]:score>=2&&score<=4?u[1]:u[2]} · +${gain} ${heartWord(gain)} ${HEART}`,200)}
-   ${(S.tix|0)>0?`<button class="btn ok" onclick="${again}()">Hrať znova (${S.tix}) ▶</button><button class="btn" onclick="gamesPick()">Iná hra</button>`:''}<button class="btn" onclick="home()">Späť do hradu</button></div>`;
+   ${(S.tix|0)>0?`<button class="btn ok" onclick="${again}()">Hrať znova (${S.tix}) ▶</button><button class="btn" onclick="gamesPick()">Iná hra</button>`:''}<button class="btn" onclick="home()">Späť do zámku</button></div>`;
   setTimeout(()=>speak(win?'Fantastic!':'Good try!'),400)}
 
 // ---- Pexeso: 6 pairs, a 3D picture and its English word; turning a word card says it ----
@@ -2172,16 +2408,37 @@ function buildGateIntro(sc,cam,o){const rm=RM();
   // characters
   const c=makeChild(o.av,o.wear);sc.add(c);const dr=makeDragon();dr.scale.setScalar(.75);sc.add(dr);
   const ne=makeNelka();ne.scale.setScalar(1.15);ne.position.set(1.35,0,1.5);ne.rotation.y=-.35;sc.add(ne);
+  // owner: the name of the app on a wooden sign hanging on chains above the gate
+  const sgn=new THREE.Group();sgn.position.set(0,5.45,-1.9);sgn.scale.setScalar(1.3);sc.add(sgn);
+  M(new THREE.BoxGeometry(3.2,.12,.12),wood,0,0,0,sgn);[-1,1].forEach(q=>M(new THREE.BoxGeometry(.1,.1,.9),iron,q*1.5,0,-.4,sgn));
+  const board=new THREE.Group();board.position.y=-.06;sgn.add(board);
+  const bc=document.createElement('canvas');bc.width=1024;bc.height=256;{const x=bc.getContext('2d'),wt=texDraw('wood').image;
+    x.drawImage(wt,0,0,1024,256);x.fillStyle='rgba(30,14,4,.35)';x.fillRect(0,0,1024,256);
+    x.strokeStyle='#2b1a0c';x.lineWidth=14;x.strokeRect(7,7,1010,242);
+    x.font='bold 112px Georgia,"Times New Roman",serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle='rgba(0,0,0,.55)';x.fillText(APP_NAME,515,138);
+    const g=x.createLinearGradient(0,60,0,200);g.addColorStop(0,'#fff3b8');g.addColorStop(.55,'#ffd34d');g.addColorStop(1,'#e08a12');
+    x.fillStyle=g;x.shadowColor='rgba(255,190,60,.8)';x.shadowBlur=18;x.fillText(APP_NAME,512,132)}
+  const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
+  const bwood=std({map:bt,roughness:.7,emissive:0xffffff,emissiveMap:bt,emissiveIntensity:.8});
+  const bb=M(new THREE.BoxGeometry(2.9,.74,.09),[wood,wood,wood,wood,bwood,wood],0,-.62,0,board);
+  [-1,1].forEach(q=>{for(let k=0;k<4;k++){const l=M(new THREE.TorusGeometry(.045,.012,6,10),iron,q*1.2,-.06-k*.07,0,board);l.rotation.y=k%2?Math.PI/2:0}});
+  const sgL=new THREE.PointLight(0xffc670,5,5,1.6);sgL.position.set(0,4.7,-.6);sc.add(sgL);
+  const mouth=new THREE.Vector3(),sayEl=o.el&&o.el.querySelector(':scope>.nsay');
   const dd=Math.max(13.6,15.2/(cam.aspect||1)),camB=new THREE.Vector3(0,2.4,-3+dd),camA=new THREE.Vector3(0,2.7,-3+dd*1.1),look=new THREE.Vector3(0,2.85,-3);
   return t=>{
     const kc=rm?1:Math.min(1,t/4),ec=kc*kc*(3-2*kc);cam.position.lerpVectors(camA,camB,ec);cam.lookAt(look);
     torches.forEach(q=>{const f=rm?1:1+Math.sin(t*13+q.ph)*.07+Math.sin(t*23.7+q.ph*2)*.05;q.L.intensity=6*f;q.fl.scale.set(1,f,1);q.sp.scale.setScalar(1.1*f)});
     if(!rm)flags.forEach((f,i)=>{f.rotation.y=Math.sin(t*1.6+i)*.25});
-    if(rm||t>=2.2){c.position.set(-1,0,2.2);c.rotation.y=rm?.25:Math.max(.25,c.rotation.y-.09);pose(c,!rm&&t>2.6?'wave':'idle',t)}
-    else{const k=t/2.2,e=1-Math.pow(1-k,2);c.position.set(-6.4+e*5.4,Math.abs(Math.sin(t*9))*.12,2.2);c.rotation.y=Math.PI/2*.85;pose(c,'walk',t)}
+    if(rm||t>=2.2){c.position.set(-1.6,0,2.2);c.rotation.y=rm?.25:Math.max(.25,c.rotation.y-.09);pose(c,!rm&&t>2.6?'wave':'idle',t)}
+    else{const k=t/2.2,e=1-Math.pow(1-k,2);c.position.set(-6.4+e*4.8,Math.abs(Math.sin(t*9))*.12,2.2);c.rotation.y=Math.PI/2*.85;pose(c,'walk',t)}
     const kd=rm?1:Math.min(1,Math.max(0,(t-.8)/2)),ed=1-Math.pow(1-kd,3);
     dr.position.set(5.6-ed*4,3.9-ed*1.85+Math.sin(t*(rm?1:2.2))*(rm?.04:.13),2);dr.rotation.y=-.6+(1-ed)*-.3;dragonLive(dr,t,{perch:false});
-    nelkaLive(ne,t,{mode:rm?'wave':t<2.4?'point':t<5?'wave':'idle',dir:-1})}}
+    nelkaLive(ne,t,{mode:rm?'wave':t<.6?'point':t<4?'wave':'idle',dir:-1});
+    board.rotation.z=rm?0:Math.sin(t*1.3)*.035;board.rotation.x=rm?0:Math.sin(t*.9+1)*.05;
+    // the speech bubble starts at Nelka's mouth
+    if(sayEl){ne.userData.P.head.getWorldPosition(mouth);mouth.y-=.06;mouth.z+=.25;mouth.project(cam);
+      sayEl.style.left=((mouth.x+1)/2*o.el.clientWidth).toFixed(1)+'px';sayEl.style.top=((1-mouth.y)/2*o.el.clientHeight).toFixed(1)+'px'}}}
 // ---- Myška Nelka the little sorceress: the child's guide (owner). A small grey mouse in a starry purple cloak and a
 // pointed hat, with a wand whose star glows. She greets, points the way and cheers; Iskrík stays as her friend who
 // says the English words. userData.P: head, ears, eyes (blink), armR (wand arm), wand, star, tail. ----
@@ -2245,39 +2502,147 @@ function nelkaLive(n,t,o){const P=n.userData.P;if(!P)return;o=o||{};const rm=RM(
   const pl=1+Math.sin(t*(rm?1.5:5))*.15*a;P.star.rotation.z=t*(rm?.5:1.5);P.glow.scale.set(.5*pl,.5*pl,1)}
 // Nelka speaks Slovak with a Slovak (or Czech) voice when the phone has one; with no such voice she only shows the text.
 // Before the first tap a phone may refuse to speak, so the greeting then waits for the first tap.
-function speakSk(t){try{if(!('speechSynthesis' in window))return;const ss=speechSynthesis,vs=ss.getVoices()||[];
-  const v=vs.find(x=>/^sk/i.test(x.lang)&&/female|žen|laura|filip/i.test(x.name))||vs.find(x=>/^sk/i.test(x.lang))||vs.find(x=>/^cs/i.test(x.lang));
-  const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:'sk-SK';if(v)u.voice=v;u.pitch=1.55;u.rate=S.slow?.92:1;ss.cancel();ss.speak(u)}catch(e){}}
-const NELKA_HI='Ahoj, ja som myška Nelka čarodejníčka! Poď sa so mnou učiť a hrať.';
+// o: {pitch, male, queue}: a second line (queue) waits for the first instead of cutting it off
+function speakSk(t,o){o=o||{};try{if(!('speechSynthesis' in window))return;const ss=speechSynthesis,vs=ss.getVoices()||[],sk=vs.filter(x=>/^sk/i.test(x.lang)),cs=vs.filter(x=>/^cs/i.test(x.lang));
+  const MALE=/male|muž|filip|jakub|antonin|\bm\b/i,pool=sk.length?sk:cs;
+  const v=(o.male?pool.find(x=>MALE.test(x.name)&&!/female/i.test(x.name)):pool.find(x=>/female|žen|laura|zuzana/i.test(x.name)))||pool[0];
+  const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:'sk-SK';if(v)u.voice=v;u.pitch=o.pitch||1.55;u.rate=(S.slow?.92:1)*(o.rate||1);if(!o.queue)ss.cancel();ss.speak(u)}catch(e){}}
+// owner: the intro greets the child by the name of their character, out loud (and written, in case the sound is off)
+const APP_NAME='Tajomný zámok'; // owner (2026-12-04): new name of the app, was Začarovaný hrad
+const helloName=()=>`Ahoj ${childName()}!`; // owner: short, just the child's name
+const NELKA_HI='Ja som myška Nelka čarodejníčka. Poď sa so mnou učiť a hrať!';
 let nelkaSaid=false;
-function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;speakSk(NELKA_HI)};
+// the 🔊 next to the greeting says it again (and does not close the intro)
+function helloAgain(e){if(e)e.stopPropagation();if(Date.now()-(window.helloAt||0)<1500)return;nelkaSaid=false;nelkaHello()}
+function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.85,rate:1.05})};
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){document.addEventListener('pointerdown',go,{once:true,capture:true});return}go()}
+// owner: the app opens on mysterious doors with the word "Vstúp". A tap opens them (that first touch also lets the phone
+// speak), warm light floods out, and the intro with the greeting follows at once. Without 3D: two drawn door leaves.
+function startTap(fn,title){
+  const d=document.createElement('div');d.id='starttap';
+  d.innerHTML=`<div class="st3d${G3?'':' no3d'}" id="st3d"><div class="fb"><div class="stimg"><img class="c" src="img/dvere.webp" alt=""><img class="o" src="img/dvere-otvorene.webp" alt=""></div></div></div>
+<p class="st-t">${escH(title||APP_NAME)}</p><span class="st-hand" aria-hidden="true">${emo('👆')}</span><button class="st-btn" type="button" aria-label="Vstúp do zámku"></button><div class="st-flash"></div>`;
+  document.body.appendChild(d);const st=G3?stage(d.querySelector('#st3d'),buildDoors):null;
+  let gone=false;
+  // only a tap on the door opens it; a tap beside it makes the hand and Nelka's hint jump
+  d.addEventListener('click',e=>{if(gone)return;if(!e.target.closest('.st-btn')){const h=d.querySelector('.st-hand');h.classList.remove('nudge');void h.offsetWidth;h.classList.add('nudge');return}
+    gone=true;try{if(S.sfx)ac()}catch(e){}
+    SFX.star(0);setTimeout(()=>SFX.star(1),260);setTimeout(()=>SFX.star(2),520);
+    d.classList.add('open');if(st)st.openAt=-1;
+    setTimeout(()=>{fn();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),550)},80)},RM()?450:1750)})}
+function buildDoors(sc,cam,st){const rm=RM();sc.children.filter(c=>c.isLight).forEach(l=>sc.remove(l));sc.fog=new THREE.FogExp2(0x1a1040,.03);
+  const std=p=>new THREE.MeshStandardMaterial(p),add=(m)=>(m.castShadow=m.receiveShadow=true,m);
+  const wallM=std({map:texRep('stone',.3,.3),roughness:.92}),archM=std({map:texRep('stone',.45,.45),color:0xd8d0e8,roughness:.88}),
+    woodM=std({map:texRep('wood',.5,.42),roughness:.72}),iron=std({color:0x2d2b36,roughness:.4,metalness:.85}),
+    cob=std({map:texRep('cobble',9,7),color:0x8a7fa0,roughness:.95});
+  const R=1.5,HR=3.2;
+  // the stone wall with an arched opening
+  const ws=new THREE.Shape();ws.moveTo(-14,-1);ws.lineTo(14,-1);ws.lineTo(14,16);ws.lineTo(-14,16);ws.lineTo(-14,-1);
+  const hole=new THREE.Path();hole.moveTo(-R,0);hole.lineTo(-R,HR);hole.absarc(0,HR,R,Math.PI,0,true);hole.lineTo(R,0);hole.lineTo(-R,0);ws.holes.push(hole);
+  const wall=add(new THREE.Mesh(new THREE.ExtrudeGeometry(ws,{depth:.8,bevelEnabled:false,curveSegments:28}),wallM));wall.position.z=-.8;sc.add(wall);
+  // arch stones and jambs, standing out of the wall
+  for(let i=0;i<=12;i++){const a=i/12*Math.PI,b=add(new THREE.Mesh(new THREE.BoxGeometry(.56,i===6?.44:.34,1),archM));b.position.set(Math.cos(a)*(R+.28),HR+Math.sin(a)*(R+.28),-.3);b.rotation.z=a+Math.PI/2;sc.add(b)}
+  for(let y=.28,k=0;y<HR;y+=.58,k++)[-1,1].forEach(sg=>{const b=add(new THREE.Mesh(new THREE.BoxGeometry(k%2?.5:.66,.52,1),archM));b.position.set(sg*(R+.25+(k%2?0:.08)),y,-.3);sc.add(b)});
+  const sill=add(new THREE.Mesh(new THREE.BoxGeometry(3.8,.12,1.1),archM));sill.position.set(0,.06,-.1);sc.add(sill);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,30),cob);ground.rotation.x=-Math.PI/2;ground.position.z=14;ground.receiveShadow=true;sc.add(ground);
+  // the warm light behind the doors
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(5,6),new THREE.MeshBasicMaterial({color:0xfff1c8}));back.position.set(0,2.6,-2.6);sc.add(back);
+  const glowT=texDraw('glow'),glowM=(o,s)=>new THREE.MeshBasicMaterial({map:glowT,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,color:s||0xffffff});
+  const seam=new THREE.Mesh(new THREE.PlaneGeometry(.5,HR+R+.4),glowM(.7,0xffb84a));seam.position.set(0,(HR+R)/2,-.72);sc.add(seam);
+  const under=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),glowM(.7,0xffc85a));under.position.set(0,.12,-.2);sc.add(under);
+  const pool=new THREE.Mesh(new THREE.PlaneGeometry(6,4),glowM(.25,0xffc85a));pool.rotation.x=-Math.PI/2;pool.position.set(0,.02,1.4);sc.add(pool);
+  // two wooden door leaves on their hinges, iron bands, studs, ring handles; "Vstúp" in gold across both
+  const tc=document.createElement('canvas');tc.width=512;tc.height=160;const tx=tc.getContext('2d');
+  tx.font='bold 112px Georgia,"Times New Roman",serif';tx.textAlign='center';tx.textBaseline='middle';tx.shadowColor='rgba(255,190,60,.95)';tx.shadowBlur=22;
+  const tg=tx.createLinearGradient(0,30,0,130);tg.addColorStop(0,'#fff6c2');tg.addColorStop(.5,'#ffd34d');tg.addColorStop(1,'#e8961a');tx.fillStyle=tg;tx.fillText('Vstúp',256,84);tx.shadowBlur=0;tx.fillText('Vstúp',256,84);
+  const textT=new THREE.CanvasTexture(tc);textT.colorSpace=THREE.SRGBColorSpace;
+  const leaves=[1,-1].map(sg=>{const pv=new THREE.Group();pv.position.set(-sg*R,0,-.5);sc.add(pv);const s=new THREE.Shape();
+    if(sg>0){s.moveTo(0,0);s.lineTo(R,0);s.lineTo(R,HR+R);s.absarc(R,HR,R,Math.PI/2,Math.PI,false);s.lineTo(0,0)}
+    else{s.moveTo(0,0);s.lineTo(0,HR);s.absarc(-R,HR,R,0,Math.PI/2,false);s.lineTo(-R,0);s.lineTo(0,0)}
+    const lf=new THREE.Group();lf.scale.x=.985;pv.add(lf);
+    const m=add(new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false,curveSegments:20}),woodM));m.position.z=-.08;lf.add(m);
+    [.7,2.5].forEach(y=>{const b=add(new THREE.Mesh(new THREE.BoxGeometry(R-.12,.13,.05),iron));b.position.set(sg*R/2,y,.1);lf.add(b);
+      for(let q=0;q<5;q++){const sd=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),iron);sd.position.set(sg*(.18+q*.27),y,.13);lf.add(sd)}});
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,18),iron);ring.position.set(sg*(R-.36),1.55,.16);lf.add(ring);
+    const plate=new THREE.Mesh(new THREE.CircleGeometry(.12,16),iron);plate.position.set(sg*(R-.36),1.72,.11);lf.add(plate);
+    const tt=textT.clone();tt.repeat.set(.5,1);tt.offset.set(sg>0?0:.5,0);tt.needsUpdate=true;
+    const txt=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.8),new THREE.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false,toneMapped:false}));txt.position.set(sg*(R-.65),3.55,.12);lf.add(txt);
+    return {pv,txt}});
+  // glowing runes round the arch
+  const runes=[];for(let i=0;i<9;i++){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=texRnd(i*31+7);
+    x.strokeStyle='#e7dcff';x.lineWidth=5;x.lineCap='round';x.shadowColor='#b99bff';x.shadowBlur=8;x.beginPath();x.moveTo(32,8);x.lineTo(32,56);
+    for(let q=0;q<2;q++){const y=14+r()*30,s=r()>.5?1:-1;x.moveTo(32,y);x.lineTo(32+s*(10+r()*10),y+(r()-.5)*24)}x.stroke();
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0xc6b2ff}));
+    const a=Math.PI*(.06+i*.11);m.position.set(Math.cos(a)*(R+.95),HR+Math.sin(a)*(R+.95),.06);sc.add(m);runes.push(m)}
+  // torches
+  const flameM=std({color:0xffb84a,emissive:0xff7a1a,emissiveIntensity:1.8});
+  const torches=[-1,1].map(sg=>{const x=sg*2.9,br=add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.5,8),iron));br.position.set(x,2.75,.15);br.rotation.x=.5;sc.add(br);
+    const cup=add(new THREE.Mesh(new THREE.CylinderGeometry(.14,.07,.22,10),iron));cup.position.set(x,3.02,.3);sc.add(cup);
+    const fl=new THREE.Mesh(new THREE.ConeGeometry(.12,.42,10),flameM);fl.position.set(x,3.32,.3);sc.add(fl);
+    const g=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),glowM(.55,0xffa040));g.position.set(x,3.3,.36);sc.add(g);
+    const l=new THREE.PointLight(0xff9a3a,6,8,1.6);l.position.set(x,3.4,.9);sc.add(l);return {fl,l}});
+  // floating golden motes
+  const mg=new THREE.BufferGeometry(),mp=[],rr=texRnd(5);for(let i=0;i<110;i++)mp.push((rr()-.5)*7,rr()*6,rr()*3);
+  mg.setAttribute('position',new THREE.Float32BufferAttribute(mp,3));
+  const motes=new THREE.Points(mg,new THREE.PointsMaterial({color:0xffe6a0,size:.06,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending}));sc.add(motes);
+  // light
+  sc.add(new THREE.HemisphereLight(0x9a8cff,0x1a1030,.7));
+  const moon=new THREE.DirectionalLight(0xc9d0ff,.9);moon.position.set(-5,9,8);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
+  Object.assign(moon.shadow.camera,{left:-7,right:7,top:8,bottom:-2,near:1,far:30});moon.shadow.bias=-.0006;sc.add(moon);
+  const doorL=new THREE.PointLight(0xffd890,2,12,1.4);doorL.position.set(0,2.2,-1.2);sc.add(doorL);
+  // the camera frames the door; on a tap it glides in through the opening
+  // Nelka beside the door shows the child where to tap (owner)
+  const ne=makeNelka();ne.scale.setScalar(1.5);ne.position.set(-2.05,0,.8);ne.rotation.y=.55;ne.traverse(o=>{if(o.isMesh)o.castShadow=true});sc.add(ne);
+  const nl=new THREE.PointLight(0xc9b6ff,2.5,4,1.6);nl.position.set(-1.6,2,1.6);sc.add(nl);
+  // the door stands small in the middle of the screen; st.pic='closed'|'open' draws a still picture (no 3D phones)
+  const t16=Math.tan(16*Math.PI/180),dd=Math.max(4.5/t16,3.4/(t16*cam.aspect)),pic=st&&st.pic;
+  return t=>{if(st&&st.openAt===-1)st.openAt=t;const o=pic==='open'?1:st&&st.openAt>=0?Math.min(1,(t-st.openAt)/(rm?.35:1.5)):0,e=o*o*(3-2*o);
+    nelkaLive(ne,t,{mode:o>0?'cheer':(t%6)<4.6?'point':'wave',dir:1});
+    const ajar=rm||o>0?0:(Math.sin(t*1.1)*.5+.5)*.03;
+    leaves[0].pv.rotation.y=ajar+e*1.85;leaves[1].pv.rotation.y=-ajar-e*1.85;
+    const pul=rm?.8:.62+Math.sin(t*2.3)*.3;seam.material.opacity=pul*(1-e*.4);under.material.opacity=pul*.8;pool.material.opacity=.18+e*.6;
+    leaves.forEach(l=>l.txt.material.opacity=rm?1:.8+Math.sin(t*2.6)*.2);doorL.intensity=2+e*38+(rm?0:Math.sin(t*2.3)*.6);
+    runes.forEach((m,i)=>m.material.opacity=e>0?1:rm?.8:.25+.75*Math.max(0,Math.sin(t*1.8-i*.6)));
+    torches.forEach((q,i)=>{const f=rm?1:1+Math.sin(t*14+i*2)*.08+Math.sin(t*5.3+i)*.05;q.fl.scale.set(1,f,1);q.l.intensity=6*f});
+    if(!rm){motes.rotation.y=Math.sin(t*.2)*.3;motes.position.y=Math.sin(t*.6)*.15}
+    const z=rm||pic?dd:dd-e*e*(dd-1.2);cam.position.set(0,1.9+(pic?0:e*.5),z);cam.lookAt(0,2.25-(pic?0:e*.1),-1)}}
 function intro(next,force){
   if(!force&&S.intro===false)return next();
   introOn=true;introNext=next;
   const d=document.createElement('div');d.id='intro';d.className='night';
+  // Nelka's speech bubble; without 3D it sits on a picture of the same scene (img/uvod.webp, her mouth at 69.3% / 63.7%)
+  const n=[...helloName()].length,say=`<div class="nsay" aria-hidden="true"><b>${[...helloName()].map((c,k)=>`<i style="animation-delay:${(.3+k*.13).toFixed(2)}s;--dx:${((n-k)*17+8)}px">${c===' '?'&nbsp;':escH(c)}</i>`).join('')}</b></div>`;
   d.innerHTML=`<button class="skip" type="button">Preskočiť ⏭</button>
-<div class="i3d${G3?'':' no3d'}" id="i3d"><div class="fb">${emo(av().g==='m'?'👦':'👧')}${emo('🐉')}</div></div>
-<h1>🏰 Začarovaný hrad</h1>
-<p class="sub">„${NELKA_HI}“</p>
+<div class="i3d${G3?'':' no3d'}" id="i3d"><div class="fb"><div class="ifb"><img src="img/uvod.webp" alt="">${say}</div></div>${say}</div>
+<h1>${APP_NAME}</h1>
+<p class="hi">${escH(helloName())}</p>
 <button class="btn go" type="button">Začať ▶</button>`;
   document.body.appendChild(d);
   d.addEventListener('click',introDone);
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
   SFX.intro();
-  if(G3)stage(document.getElementById('i3d'),(sc,cam)=>buildGateIntro(sc,cam,{av:av(),wear:S.wear}));
-  T(nelkaHello,3400);
+  const i3=document.getElementById('i3d');
+  if(G3)stage(i3,(sc,cam)=>buildGateIntro(sc,cam,{av:av(),wear:S.wear,el:i3}));
+  T(()=>i3.classList.add('say'),500);T(nelkaHello,600);
   T(()=>{SFX.star(0)},2300);T(()=>{SFX.star(1)},2600);T(()=>{SFX.star(2)},2900);
-  T(introDone,9000);
+  T(introDone,6500);
 }
 function introDone(){
   if(!introOn)return;introOn=false;introTimers.forEach(clearTimeout);introTimers=[];
   const d=document.getElementById('intro');if(d){d.classList.add('out');setTimeout(()=>d.remove(),450)}
   const n=introNext;introNext=null;if(n)n();
   // the intro borrowed the one 3D canvas from the castle on the home screen: give it back
-  setTimeout(()=>{if(!ST&&!introOn&&document.getElementById('hero3d'))castleStage()},500);
+  setTimeout(()=>{if(!introOn&&document.getElementById('hero3d')&&!(ST&&ST.castle))castleStage()},520);
 }
 
+let lastW=window.innerWidth;window.addEventListener('resize',()=>{clearTimeout(window.rzT);window.rzT=setTimeout(()=>{if(window.innerWidth!==lastW&&document.getElementById('hero3d')&&!introOn&&!document.getElementById('starttap')){lastW=window.innerWidth;home()}},300)});
+// the night look everywhere: every rule written for dark mode also applies under html.night
+(function nightCss(){const R=document.documentElement;R.classList.add('night');
+  try{for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}const add=[];
+    for(const r of rs)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))for(const x of r.cssRules)if(x.selectorText&&x.selectorText.trim()!==':root')
+      add.push(x.selectorText.split(',').map(t=>t.trim()===':root'?'html.night':'html.night '+t.trim()).join(',')+'{'+x.style.cssText+'}');
+    add.forEach(t=>{try{sh.insertRule(t,sh.cssRules.length)}catch(e){}})}}catch(e){}})();
 let wasUpdated=false;try{wasUpdated=!!(NB&&NB.justUpdated&&NB.justUpdated())}catch(e){}
 home();
 authRecheck();
