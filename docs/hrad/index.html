@@ -29,7 +29,14 @@ h1{font-size:21px;margin:0;white-space:nowrap}.pill{white-space:nowrap;backgroun
 .btn.ok{background:var(--ok);border-bottom-color:#3f8f32}.btn.bad{background:var(--bad);border-bottom-color:#b0343a}.btn:disabled{opacity:.45}
 .bar{flex:1;height:14px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
 .x{background:none;border:0;font-size:24px;color:var(--mut);cursor:pointer}
-.q{font-size:22px;font-weight:800;margin:22px 0 10px;text-align:center}.big{font-size:84px;text-align:center;line-height:1.1;margin:8px 0}.word{font-size:34px;text-align:center;font-weight:800;margin:10px 0}
+.q{font-size:22px;font-weight:800;margin:22px 0 10px;text-align:center}
+/* owner: in Chrome the address bar and the bottom bar take room - the lesson fits the screen and the green button
+   with the answer stays stuck at the bottom */
+.lfoot{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:4px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 22%)}
+.lfoot .btn{margin-top:6px}
+@media(max-height:780px){.q{margin:10px 0 6px;font-size:20px}img.e3.pic{width:100px;height:100px}img.e3.pic.sm{width:64px;height:64px}.word{font-size:28px;margin:4px 0}
+  .opts{gap:8px;margin-top:8px}.opt{padding:11px;font-size:19px}.spk{width:56px;height:56px;font-size:26px}.mic{width:86px;height:86px;font-size:38px}.top{margin-bottom:6px}.btn{padding:12px}}
+@media(max-height:640px){.q{margin:6px 0 4px;font-size:18px}img.e3.pic{width:76px;height:76px}.opts{gap:6px}.opt{padding:9px;font-size:18px}.word{font-size:24px}}.big{font-size:84px;text-align:center;line-height:1.1;margin:8px 0}.word{font-size:34px;text-align:center;font-weight:800;margin:10px 0}
 .spk{display:block;margin:6px auto;background:var(--card);border:2px solid var(--line);border-radius:50%;width:68px;height:68px;font-size:30px;cursor:pointer}
 .opts{display:grid;gap:10px;margin-top:14px}
 .opt{background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:14px;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
@@ -1219,7 +1226,8 @@ function show(){
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
-  <div id="fb"></div><button class="btn" id="go" ${opts?'disabled':''} onclick="check()">Skontrolovať</button>`;
+  <div class="lfoot"><div id="fb"></div><button class="btn" id="go" ${opts?'disabled':''} onclick="check()">Skontrolovať</button></div>`;
+  try{window.scrollTo(0,0)}catch(e){}
   if(q.k==='say')$('#go').style.display='none';
   if(q.k==='type'){const e=$('#ti');e.addEventListener('keydown',k=>{if(k.key==='Enter')check()});setTimeout(()=>{try{e.focus({preventScroll:true})}catch(x){}},300)}
 }
