@@ -133,6 +133,9 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 /* owner: with 3D the name hangs on a sign in the scene and Nelka says "Ahoj <meno>!" in a bubble from her mouth */
 #intro .i3d:not(.no3d){height:min(74vh,640px)}
 #intro .i3d~h1,#intro .i3d~.hi{display:none}
+.nhint{position:absolute;left:50%;top:calc(118px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3;max-width:92%;padding:8px 14px;border-radius:16px;background:#1c1442d9;border:1px solid #ffd34d88;color:#ffe08a;font-weight:900;font-size:16px;text-align:center;pointer-events:none;box-shadow:0 0 18px #f6b62e55;animation:nhint 5.2s ease forwards}
+.nhint img{width:22px;height:22px;vertical-align:-5px}
+@keyframes nhint{0%{opacity:0;transform:translate(-50%,-8px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 #intro.going .go,#intro.going .nsay{opacity:0!important;transition:opacity .3s}
 #intro .i3d.no3d{height:min(74vh,640px)}#intro .i3d.no3d>.nsay{display:none}
 #intro .i3d .fb .ifb{position:relative;height:100%;aspect-ratio:780/1248;max-width:100%;margin:0 auto}#intro .i3d .fb .ifb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
@@ -597,7 +600,40 @@ const kick=t=>{tone(150,t,.18,'sine',.32,45)},hat=(t,v)=>noise(t,.05,v||.05,7000
 // play [beat, note|null, beats, voice] lists at a tempo
 function seq(list,bpm,t0){const b=60/bpm;list.forEach(([at,n,len,v])=>{const t=(t0||0)+at*b,d=(len||1)*b;
   if(v==='bass')tone(n,t,d*.9,'triangle',.16,0,{sus:1});else if(v==='bell')bell(n,t,.13);else if(v==='lead2')tone(n,t,d*.95,'square',.035,0,{sus:1});else tone(n,t,d*.9,'triangle',.13,0,{echo:1})})}
+// ---- Mysterious background music (owner, 2026-12-04): synthesized, looping; 'intro' on the intro, 'castle' on the
+// castle screen, nothing in lessons and games. S.music===false switches it off (settings); sound effects off = silence.
+let MUS=null;
+function music(kind){if(S.music===false||!S.sfx)kind=null;if(MUS&&MUS.kind===kind)return;
+  if(MUS){const old=MUS;MUS=null;clearInterval(old.tm);try{old.g.gain.setTargetAtTime(.0001,AC.currentTime,.4);setTimeout(()=>{try{old.g.disconnect()}catch(e){}},2500)}catch(e){}}
+  if(!kind)return;const c=ac();if(!c)return;
+  const g=c.createGain();g.gain.value=.0001;g.gain.setTargetAtTime(kind==='intro'?.55:.38,c.currentTime,1.2);g.connect(MIX);
+  const P={intro:{bar:3.4,ch:[['D3','F3','A3'],['A#2','D3','F3'],['G2','A#2','D3'],['A2','C#3','E3']],n:6},
+    castle:{bar:4.4,ch:[['A2','C3','E3'],['F2','A2','C3'],['D3','F3','A3'],['E2','G#2','B2']],n:4}}[kind];
+  MUS={kind,g,next:c.currentTime+.2,i:0,P};
+  const pad=(f,t,d,v)=>{[0,7].forEach(det=>{const o=c.createOscillator(),lp=c.createBiquadFilter(),e=c.createGain();o.type=det?'triangle':'sine';o.frequency.value=NOTE(f);o.detune.value=det;
+      lp.type='lowpass';lp.frequency.value=900;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+1.3);e.gain.setValueAtTime(v,t+d-1.2);e.gain.exponentialRampToValueAtTime(.0001,t+d+.6);
+      o.connect(lp);lp.connect(e);e.connect(g);o.start(t);o.stop(t+d+.7)})};
+  const box=(f,t,v)=>{[1,2.76].forEach((m,k)=>{const o=c.createOscillator(),e=c.createGain();o.type='sine';o.frequency.value=f*m;e.gain.setValueAtTime(.0001,t);
+      e.gain.exponentialRampToValueAtTime(v*(k?.25:1),t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+(k?.5:1.6));o.connect(e);e.connect(g);if(!k)e.connect(ECHO);o.start(t);o.stop(t+1.7)})};
+  const bar=()=>{const m=MUS;if(!m||m.g!==g)return;while(m.next<c.currentTime+1.2){const t=m.next,ch=m.P.ch[m.i%m.P.ch.length],B=m.P.bar;
+      ch.forEach(f=>pad(f,t,B,.05));pad(ch[0].replace(/\d/,d=>d-1),t,B,.04);
+      const sc=ch.map(f=>NOTE(f)*4).concat(ch.map(f=>NOTE(f)*8));
+      for(let k=0;k<m.P.n;k++)if(Math.random()<.85)box(sc[(Math.random()*sc.length)|0],t+k*B/m.P.n+Math.random()*.08,.05);
+      m.next+=B;m.i++}};
+  bar();MUS.tm=setInterval(bar,400)}
+document.addEventListener('visibilitychange',()=>{try{if(!AC)return;if(document.hidden)AC.suspend();else if(S.sfx)AC.resume()}catch(e){}});
 const SFX={
+ // a creaking wooden door, a low thump and a magic chime (the door before a lesson)
+ door(){const c=ac();if(!c)return;tone(70,0,.35,'sine',.3,45);
+   const t=c.currentTime+.05,o=c.createOscillator(),bp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';bp.type='bandpass';bp.Q.value=9;bp.frequency.value=900;
+   o.frequency.setValueAtTime(95,t);for(let k=1;k<=14;k++)o.frequency.linearRampToValueAtTime(85+Math.random()*70,t+k*.08);
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.1);g.gain.setValueAtTime(.08,t+.9);g.gain.exponentialRampToValueAtTime(.0001,t+1.25);
+   o.connect(bp);bp.connect(g);g.connect(MIX);o.start(t);o.stop(t+1.3);
+   noise(.1,1.4,.04,1200,'bandpass',300);['A4','C5','E5','A5','C6','E6'].forEach((n,k)=>bell(n,.55+k*.11,.1));noise(.55,1.2,.035,6000,'highpass',12000)},
+ // soft magic shimmer (a floor lights up)
+ magic(){['E5','G#5','B5','E6'].forEach((n,k)=>bell(n,k*.06,.07));noise(0,.6,.03,3000,'bandpass',9000)},
+ // whoosh of the broom
+ whoosh(){noise(0,.9,.07,400,'bandpass',2600);tone(220,0,.8,'sine',.04,440)},
  ok(){bell('G5',0,.14);bell('D6',.09,.12)},
  bad(){tone('E4',0,.3,'sine',.11,'B3',{vib:6})},
  combo(){['G5','B5','D6','G6'].forEach((n,k)=>bell(n,k*.07,.12));noise(0,.35,.05,3000,'bandpass',9000)},
@@ -923,7 +959,7 @@ function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)re
   if(still){const im=document.createElement('img');im.className='still';im.src=still;im.alt='';el.prepend(im)}else el.classList.add('no3d');
   const st=stage(el,buildCastle);if(!st)return;st.cam.far=200;st.cam.updateProjectionMatrix();
   st.verify=ok=>{dbg('live castle pixels',ok);const im=el.querySelector('img.still');
-    if(ok){if(im)im.remove();
+    if(ok){if(im)im.remove();music('castle');castleHint();
       // owner: the castle opens with the camera flying to the current floor, which puffs up like a bubble
       setTimeout(()=>{if(ST===st&&CAS.focus<0&&!document.querySelector('.fsheet,#starttap,#intro'))castleFocus(CAS.cur)},900)}
     else{stageStop();st.r.domElement.remove();if(!im)el.classList.add('no3d')}};
@@ -939,7 +975,7 @@ function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)re
 function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f<0||f>=N)return;
   if(f>op){SFX.bad();toast(`🔒 Najprv otvor dvere na poschodí ${f}. ${FL[f-1]?FL[f-1].n:''}`);return}
   const el=document.getElementById('hero3d');if(!el||!(ST&&ST.castle))return floorSheet(f);
-  if(CAS.focus===f)return;CAS.focus=f;CAS.fAt=Date.now();SFX.pop();el.classList.add('focus');
+  if(CAS.focus===f)return;CAS.focus=f;CAS.fAt=Date.now();SFX.magic();el.classList.add('focus');
   const rs=roomsOf(f),kf=floorKeys(f),done=f<op,last=f===N-1,rw=rewardOf(f),ready=doorReady(f),cur=Math.min(op,N-1),nr=f===cur&&op<N&&!ready?nextRoom(f):-1;
   const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
   const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="castleFly(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
@@ -950,8 +986,12 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
    <div class="fp-t"><small>${f+1}. poschodie · ${kf} / ${rs.length} ${emo('🗝️')}</small><b>${escH(FL[f].n)}</b><span>${sub}</span></div>
    <div class="fp-b">${ready?`<button class="play" type="button" onclick="openDoor(${f})">Otvoriť ${emo('🗝️')}</button>`:''}${my}</div></div>`;
   el.appendChild(u)}
+// owner: on the castle screen Nelka says "<meno>, vyber si poschodie a lekciu!" (once per visit of the app)
+function castleHint(){if(window.hintSaid)return;window.hintSaid=1;const txt=`${childName()}, vyber si poschodie a lekciu!`;
+  setTimeout(()=>{const el=document.getElementById('hero3d');if(!el)return;const b=document.createElement('div');b.className='nhint';b.innerHTML=`${emo('🐭')} ${escH(txt)}`;el.appendChild(b);setTimeout(()=>b.remove(),5200);
+    const go=()=>speakSk(txt,{pitch:1.85,rate:1.02});if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)document.addEventListener('pointerdown',go,{once:true,capture:true});else go()},1400)}
 function castleFly(i){if(ST&&ST.castle&&(CAS.focus<0||floorOf(i)!==CAS.focus||Date.now()-(CAS.fAt||0)<450))return castleFocus(floorOf(i));
-  if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.pop();
+  if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.whoosh();
   const u=document.querySelector('.focusui');if(u)u.classList.add('out')}
 function castleUnfocus(){if(CAS.focus<0||CAS.fly)return;CAS.focus=-1;const el=document.getElementById('hero3d');if(!el)return;el.classList.remove('focus');
   const u=el.querySelector('.focusui');if(u){u.classList.add('out');setTimeout(()=>u.remove(),200)}}
@@ -1080,6 +1120,8 @@ function settings(){
   <div class="seg"><button class="opt${S.say!==false?' sel':''}" onclick="S.noMic=0;setOpt('say',true)">🎤 Zapnuté</button><button class="opt${S.say===false?' sel':''}" onclick="setOpt('say',false)">🔇 Vypnuté</button></div>`:''}
   <div class="q" style="text-align:left;font-size:19px">Zvukové efekty</div>
   <div class="seg">${seg('sfx',true,'🔔 Zapnuté')}${seg('sfx',false,'🔕 Vypnuté')}</div>
+  <div class="q" style="text-align:left;font-size:19px">Tajomná hudba</div>
+  <div class="seg"><button class="opt${S.music!==false?' sel':''}" onclick="setOpt('music',true)">🎵 Zapnutá</button><button class="opt${S.music===false?' sel':''}" onclick="setOpt('music',false)">🔇 Vypnutá</button></div>
   <div class="q" style="text-align:left;font-size:19px">Úvodná animácia</div>
   <div class="seg">${seg('intro',true,'🎬 Zapnutá')}${seg('intro',false,'⏭️ Vypnutá')}</div>
   <button class="btn ok" onclick="setOpen=false;intro(()=>settings(),true)">${P().e} Prehrať úvod</button>
@@ -1111,11 +1153,12 @@ function voicePicker(){
   ${vs.length?'':'<p class="note">V telefóne sa nenašli žiadne anglické hlasy. Nainštaluj ich v Nastaveniach telefónu → Prevod textu na reč.</p>'}`;
 }
 function pickVoice(name){S.vsel=Object.assign({},S.vsel,{[vKey()]:name});save();syncVoice();voicePicker();setTimeout(()=>speak(petHi()),150)}
-function setOpt(k,v){S[k]=v;save();settings();if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?petHi():'Hello!')}
+function setOpt(k,v){S[k]=v;save();settings();if(k==='music'||k==='sfx')music(null);if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?petHi():'Hello!')}
 
 // owner: the door with Nelka comes when the child picks a lesson; a tap on the door opens it and the lesson begins
 function start(i,go){
   if(!roomOpen(i)){toast('🔒 Táto izba je ešte zamknutá.');return home()}
+  music(null);
   if(!go&&LS()[i]){const f=floorOf(i),fl=f>=0?FLOORS_()[f]:null;return startTap(()=>start(i,true),(fl?fl.n+' · ':'')+LS()[i].n)}
   const t=LS()[i],kinds=sayOn()?['pic','en2sk','say','listen','sk2en','type']:['pic','en2sk','listen','sk2en','type'],nk=kinds.length;
   let ws=sh(t.w);while(ws.length<10)ws=ws.concat(sh(t.w));ws=ws.slice(0,10);ws=ws.map((w,k)=>kinds[k%nk]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%nk]]);
@@ -2061,7 +2104,7 @@ function gamesCard(){const n=S.tix|0;
    <span class="gi2">${GAMES.filter(gameOpen).slice(-3).map(g=>emo(g.e)).join('')}</span><span><b>🎮 Hraj hru</b><small>${n?`máš ${n} ${n===1?'hru':n<5?'hry':'hier'} · vyber si, ktorú`:'hru dostaneš za každú lekciu'}</small></span><span class="go2">Hrať ▶</span></button></div>`}
 function gameGo(fn){const g=GAMES.find(x=>x.go===fn);if(g&&!gameOpen(g)){const r=g.k-lessonsDone();toast(`🔒 ${g.n} sa odomkne, keď zvládneš ešte ${r} ${lessonWord(r)}.`);return}
   if((S.tix|0)<1){toast('Hru dostaneš za každú zvládnutú lekciu.');return}window[fn]()}
-function gamesPick(){stageStop();L=null;setOpen=true;
+function gamesPick(){stageStop();music(null);L=null;setOpen=true;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><h1 style="flex:1">Vyber si hru</h1><span class="pill">🎮 ${S.tix|0}</span></div>
   <div class="gpick">${GAMES.map(g=>{const o=gameOpen(g),r=g.k-lessonsDone();return `<button class="gb big${o?'':' lock'}" onclick="gameGo('${g.go}')"><span>${emo(o?g.e:'🔒')}</span><span><b>${g.n}</b><small>${o?g.d:`Odomkne sa po ďalších ${r} ${r===1?'lekcii':'lekciách'}`}</small></span></button>`}).join('')}</div>`}
 function useTicket(){if((S.tix|0)<1){toast('Hru dostaneš za každú zvládnutú lekciu.');home();return false}S.tix=(S.tix|0)-1;save();stageStop();L=null;setOpen=true;return true}
@@ -2568,7 +2611,7 @@ function startTap(fn,title){
   // only a tap on the door opens it; a tap beside it makes the hand and Nelka's hint jump
   d.addEventListener('click',e=>{if(gone)return;if(!e.target.closest('.st-btn')){const h=d.querySelector('.st-hand');h.classList.remove('nudge');void h.offsetWidth;h.classList.add('nudge');return}
     gone=true;try{if(S.sfx)ac()}catch(e){}
-    SFX.star(0);setTimeout(()=>SFX.star(1),260);setTimeout(()=>SFX.star(2),520);
+    SFX.door();
     d.classList.add('open');if(st)st.openAt=-1;
     setTimeout(()=>{fn();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),550)},80)},RM()?450:1750)})}
 function buildDoors(sc,cam,st){const rm=RM();sc.children.filter(c=>c.isLight).forEach(l=>sc.remove(l));sc.fog=new THREE.FogExp2(0x1a1040,.03);
@@ -2659,14 +2702,16 @@ function intro(next,force){
 <p class="hi">${escH(helloName())}</p>
 <button class="btn go" type="button">Vstúp ▶</button>`;
   document.body.appendChild(d);
-  d.addEventListener('click',introEnter);
+  // owner: a phone plays sound only after a touch - the first tap anywhere starts the music and Nelka's greeting,
+  // only the Vstúp button walks into the castle
+  const snd=()=>{if(!introOn)return;music('intro');SFX.star(0);setTimeout(()=>SFX.star(2),300)};
+  if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)document.addEventListener('pointerdown',snd,{once:true,capture:true});else setTimeout(snd,300);
+  d.addEventListener('click',e=>{if(e.target.closest('.go'))introEnter()});
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
-  SFX.intro();
   const i3=document.getElementById('i3d');
   if(G3)stage(i3,(sc,cam)=>buildGateIntro(sc,cam,{av:av(),wear:S.wear,el:i3}));
   T(()=>i3.classList.add('say'),500);T(nelkaHello,600);
-  T(()=>{SFX.star(0)},2300);T(()=>{SFX.star(1)},2600);T(()=>{SFX.star(2)},2900);
-  T(introEnter,6500);
+  T(introEnter,25000);
 }
 // the child walks into the castle, then the castle screen comes (without 3D or with reduced motion: at once)
 function introEnter(){if(!introOn||window.IGO)return;const d=document.getElementById('intro');
