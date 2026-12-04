@@ -837,6 +837,20 @@ function castleFit(N,W,H,view){const {B,SH,CV}=CS,top=B+N*SH;let lo=0,hi=N;
   const d=Math.max((y1-y0)/uh/2/t,6/(t*asp)),u=2*d*t/H;return {d,cy:(y0+y1)/2-(padB-padT)/2*u,lo,hi}}
 function focusFit(f,W,H){const {SH}=CS,t=Math.tan(16*Math.PI/180),asp=W/H,padT=150,padB=168,uh=Math.max(.3,(H-padT-padB)/H),y0=fyC(f)-.55,y1=fyC(f)+SH+.55;
   const d=Math.max((y1-y0)/uh/2/t,4.6/(t*asp))+.9,u=2*d*t/H;return {d,cy:(y0+y1)/2-(padB-padT)/2*u,lo:0,hi:nFloors()}}
+// a realistic witch's broom (owner): crooked wooden handle with knots, a bundle of twigs, rope bindings; handle along +x
+function makeBroom(broom){const std=p=>new THREE.MeshStandardMaterial(p);
+  {const hw=std({map:texRep('wood',.25,3),color:0xa07050,roughness:.65}),rb=texRnd(77);
+    const cv=new THREE.CatmullRomCurve3([[-1.02,0,0],[-.5,.03,.02],[0,-.01,-.02],[.5,.025,.015],[.95,-.02,0],[1.3,.04,-.02]].map(q=>new THREE.Vector3(...q)));
+    part(new THREE.TubeGeometry(cv,40,.036,8,false),hw,0,0,0,broom);part(new THREE.SphereGeometry(.045,10,8),hw,1.31,.04,-.02,broom);
+    [[-.2,.04],[.62,-.035]].forEach(([x,z])=>part(new THREE.SphereGeometry(.028,8,6),hw,x,.012,z,broom));
+    const twigC=[0xc8a25a,0xb08a48,0xd6b56c,0x9c7640,0xbf9a55],twigM=twigC.map(c=>std({color:c,roughness:.92}));
+    part(new THREE.ConeGeometry(.2,.8,14,1,true),std({color:0xb8924c,roughness:.95,side:THREE.DoubleSide}),-1.42,0,0,broom).rotation.z=Math.PI/2;
+    for(let k=0;k<46;k++){const a=rb()*Math.PI*2,r0=.03+rb()*.06,r1=.1+rb()*.2,L=.75+rb()*.25,
+      a0=new THREE.Vector3(-.98,Math.sin(a)*r0,Math.cos(a)*r0),a1=new THREE.Vector3(-.98-L,Math.sin(a)*r1+(rb()-.5)*.05,Math.cos(a)*r1),
+      d=a1.clone().sub(a0),tw=new THREE.Mesh(new THREE.CylinderGeometry(.007,.011,d.length(),4),twigM[k%twigM.length]);
+      tw.position.copy(a0).add(a1).multiplyScalar(.5);tw.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());broom.add(tw)}
+    const rope=std({color:0x6e5434,roughness:.95});[-1.0,-1.1].forEach(x=>part(new THREE.TorusGeometry(.068,.016,6,16),rope,x,0,0,broom).rotation.y=Math.PI/2)}
+  return broom}
 function buildCastle(sc,cam,st){
   const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,{B,SH,KW,KD}=CS,top=B+N*SH,FZ=KD/2,rm=RM();
   sc.fog=new THREE.Fog(0x2a1d63,70,170);sc.children.filter(c=>c.isLight).forEach(l=>sc.remove(l));
@@ -908,21 +922,11 @@ function buildCastle(sc,cam,st){
   const bub=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));bub.visible=false;castle.add(bub);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.022,8,64),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));rim.visible=false;castle.add(rim);
   const focL=new THREE.PointLight(0xffd59a,0,12,1.4);castle.add(focL);
-  const dr=makeDragon();dr.scale.setScalar(.72);castle.add(dr);
+  const dr=makeDragon();dr.scale.setScalar(1.25);castle.add(dr);
   // owner: over a chosen floor Nelka flies on a broom with the child sitting behind her; a tapped window -> she flies
   // there, the child jumps off and goes in through the window, then the lesson starts (CAS.fly)
-  const BS=1.45,broom=new THREE.Group();broom.visible=false;broom.scale.setScalar(BS);castle.add(broom);
-  {const hw=std({map:texRep('wood',.25,3),color:0xa07050,roughness:.65}),rb=texRnd(77);
-    const cv=new THREE.CatmullRomCurve3([[-1.02,0,0],[-.5,.03,.02],[0,-.01,-.02],[.5,.025,.015],[.95,-.02,0],[1.3,.04,-.02]].map(q=>new THREE.Vector3(...q)));
-    part(new THREE.TubeGeometry(cv,40,.036,8,false),hw,0,0,0,broom);part(new THREE.SphereGeometry(.045,10,8),hw,1.31,.04,-.02,broom);
-    [[-.2,.04],[.62,-.035]].forEach(([x,z])=>part(new THREE.SphereGeometry(.028,8,6),hw,x,.012,z,broom));
-    const twigC=[0xc8a25a,0xb08a48,0xd6b56c,0x9c7640,0xbf9a55],twigM=twigC.map(c=>std({color:c,roughness:.92}));
-    part(new THREE.ConeGeometry(.2,.8,14,1,true),std({color:0xb8924c,roughness:.95,side:THREE.DoubleSide}),-1.42,0,0,broom).rotation.z=Math.PI/2;
-    for(let k=0;k<46;k++){const a=rb()*Math.PI*2,r0=.03+rb()*.06,r1=.1+rb()*.2,L=.75+rb()*.25,
-      a0=new THREE.Vector3(-.98,Math.sin(a)*r0,Math.cos(a)*r0),a1=new THREE.Vector3(-.98-L,Math.sin(a)*r1+(rb()-.5)*.05,Math.cos(a)*r1),
-      d=a1.clone().sub(a0),tw=new THREE.Mesh(new THREE.CylinderGeometry(.007,.011,d.length(),4),twigM[k%twigM.length]);
-      tw.position.copy(a0).add(a1).multiplyScalar(.5);tw.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());broom.add(tw)}
-    const rope=std({color:0x6e5434,roughness:.95});[-1.0,-1.1].forEach(x=>part(new THREE.TorusGeometry(.068,.016,6,16),rope,x,0,0,broom).rotation.y=Math.PI/2)}
+  const BS=2.3,broom=new THREE.Group();broom.visible=false;broom.scale.setScalar(BS);castle.add(broom);
+  makeBroom(broom);
   const rider=makeNelka();rider.scale.setScalar(.62);rider.position.set(.42,-.2,0);rider.rotation.y=Math.PI/2;broom.add(rider);
   const kid2=makeChild(av(),S.wear);kid2.scale.setScalar(.32);kid2.rotation.y=Math.PI/2;broom.add(kid2);
   const sparkG=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),glowM());sparkG.position.set(-1.95,0,0);broom.add(sparkG);
@@ -958,11 +962,11 @@ function buildCastle(sc,cam,st){
     broom.visible=true;
     {const G=ff?FG[F]:BG,gs=G.scale.x,fl=ff?CAS.fly:null;
       // hovering over the windows of the chosen floor
-      let px=-.6+Math.sin(t*.55)*.45,py=G.position.y+SH*.5*gs+.5+Math.sin(t*2.1)*.07,pz=G.position.z+FZ+1.1,ry=-.12+Math.sin(t*.55+1.2)*.12;
+      let px=-.4+Math.sin(t*.55)*.4,py=G.position.y+SH*.5*gs+1.05+Math.sin(t*2.1)*.09,pz=G.position.z+FZ+1.1,ry=-.12+Math.sin(t*.55+1.2)*.12;
       if(fl){const w=(WN[F]||[]).find(m=>m.userData.room===fl.room);
         if(!w||rm){if(!fl.done){fl.done=1;setTimeout(()=>start(fl.room,false),rm?100:0)}}
         else{if(fT0===null){fT0=t;fFrom=broom.position.clone();gone=false}w.getWorldPosition(bw);
-          const sg=bw.x>.5?-1:1,tx=bw.x+sg*1.05,ty=bw.y-.2,tz=bw.z+1.05,k=Math.min(1,(t-fT0)/1.1),e=k*k*(3-2*k);
+          const sg=bw.x>.5?-1:1,tx=bw.x+sg*1.55,ty=bw.y-.15,tz=bw.z+1.5,k=Math.min(1,(t-fT0)/1.1),e=k*k*(3-2*k);
           px=fFrom.x+(tx-fFrom.x)*e;py=fFrom.y+(ty-fFrom.y)*e+Math.sin(k*Math.PI)*.35;pz=fFrom.z+(tz-fFrom.z)*e;ry=-.12;
           const j=Math.max(0,Math.min(1,(t-fT0-1.15)/.75));
           if(j>0){// the child jumps off into the window, getting smaller as it goes in
@@ -2547,6 +2551,13 @@ function buildGateIntro(sc,cam,o){const rm=RM();
   // characters
   const c=makeChild(o.av,o.wear);sc.add(c);const dr=makeDragon();dr.scale.setScalar(.75);sc.add(dr);
   const ne=makeNelka();ne.scale.setScalar(1.15);ne.position.set(1.35,0,1.5);ne.rotation.y=-.35;sc.add(ne);
+  // owner: Nelka waits with her broom; after "Vstúp" the child comes, both get on the broom and fly in through the gate,
+  // Iskrík flies after them
+  const sb=makeBroom(new THREE.Group());sb.scale.setScalar(.75);sb.rotation.z=Math.PI/2;sb.position.set(1.85,1.42,1.6);sc.add(sb);
+  const FS=2.2,fly=new THREE.Group();fly.visible=false;fly.scale.setScalar(FS);sc.add(fly);makeBroom(fly);
+  const fr=makeNelka();fr.scale.setScalar(.62);fr.position.set(.42,-.2,0);fr.rotation.y=Math.PI/2;fly.add(fr);
+  const fk=makeChild(o.av,o.wear);fk.scale.setScalar(.32);fk.position.set(-.38,-.25,0);fk.rotation.y=Math.PI/2;fly.add(fk);
+  {const P=fk.userData.P;if(P){P.legs[0].rotation.x=P.legs[1].rotation.x=-1.3;P.legs[0].rotation.z=-.25;P.legs[1].rotation.z=.25;P.arms[0].rotation.x=P.arms[1].rotation.x=-1.05}}
   // owner: the name of the app on a wooden sign hanging on chains above the gate
   const sgn=new THREE.Group();sgn.position.set(0,5.45,-1.9);sgn.scale.setScalar(1.3);sc.add(sgn);
   M(new THREE.BoxGeometry(3.2,.12,.12),wood,0,0,0,sgn);[-1,1].forEach(q=>M(new THREE.BoxGeometry(.1,.1,.9),iron,q*1.5,0,-.4,sgn));
@@ -2572,13 +2583,19 @@ function buildGateIntro(sc,cam,o){const rm=RM();
     const go=window.IGO;if(go&&go.t0==null)go.t0=t;
     if(go&&!rm){// owner: after "Vstúp" the child walks up the path and in through the gate
       const g=t-go.t0;if(!go.p0)go.p0=c.position.clone();
-      if(g<.7){const k=g/.7;c.position.set(go.p0.x+(0-go.p0.x)*k,0,go.p0.z+(1.3-go.p0.z)*k);c.rotation.y=Math.atan2(-go.p0.x,1.3-go.p0.z)}
-      else{const k=Math.min(1,(g-.7)/1.3);c.position.set(0,0,1.3-k*5.3);c.rotation.y=Math.PI;c.scale.setScalar(1-.38*Math.min(1,k*1.6))}
-      pose(c,'walk',t)}
+      if(g<1.1){const k=g/1.1;c.position.set(go.p0.x+(.35-go.p0.x)*k,0,go.p0.z+(1.95-go.p0.z)*k);c.rotation.y=Math.atan2(.35-go.p0.x,1.95-go.p0.z);pose(c,'walk',t)}
+      else{c.visible=ne.visible=sb.visible=false;fly.visible=true;const h=g-1.1;let px=.95,py=.95+Math.sin(h*5)*.05,pz=1.75,ry=0,s2=1;
+        if(h>.5){const k=Math.min(1,(h-.5)/1.9),e=k*k*(3-2*k);px=.95*(1-e);py=.95+Math.sin(e*Math.PI)*.7+.25*e;pz=1.75+(-5-1.75)*e;ry=Math.PI/2*Math.min(1,k*2.5);s2=1-.6*e}
+        fly.position.set(px,py,pz);fly.rotation.set(Math.sin(t*2)*.03,ry,Math.sin(t*2.3)*.04);fly.scale.setScalar(FS*s2);
+        const hr=-1*(1-ry/(Math.PI/2));nelkaLive(fr,t,{mode:h<.5?'wave':'idle',dir:1});fr.userData.P.head.rotation.y=hr;fk.userData.P.head.rotation.y=hr}}
     else if(rm||t>=2.2){c.position.set(-1.6,0,2.2);c.rotation.y=rm?.25:Math.max(.25,c.rotation.y-.09);pose(c,!rm&&t>2.6?'wave':'idle',t)}
     else{const k=t/2.2,e=1-Math.pow(1-k,2);c.position.set(-6.4+e*4.8,Math.abs(Math.sin(t*9))*.12,2.2);c.rotation.y=Math.PI/2*.85;pose(c,'walk',t)}
     const kd=rm?1:Math.min(1,Math.max(0,(t-.8)/2)),ed=1-Math.pow(1-kd,3);
-    dr.position.set(5.6-ed*4,3.9-ed*1.85+Math.sin(t*(rm?1:2.2))*(rm?.04:.13),2);dr.rotation.y=-.6+(1-ed)*-.3;dragonLive(dr,t,{perch:false});
+    dr.position.set(5.6-ed*4,3.9-ed*1.85+Math.sin(t*(rm?1:2.2))*(rm?.04:.13),2);dr.rotation.y=-.6+(1-ed)*-.3;
+    if(go&&!rm&&go.t0!=null&&t-go.t0>1.5){// Iskrík flies after them
+      if(!go.d0)go.d0=dr.position.clone();const k=Math.min(1,(t-go.t0-1.5)/2),e=k*k;
+      dr.position.set(go.d0.x+(fly.position.x+.8-go.d0.x)*e,go.d0.y+(fly.position.y+.9-go.d0.y)*e,go.d0.z+(fly.position.z+1.4-go.d0.z)*e);dr.rotation.y=Math.PI;dr.scale.setScalar(.75*(1-.5*e))}
+    dragonLive(dr,t,{perch:false});
     nelkaLive(ne,t,{mode:rm?'wave':t<.6?'point':t<4?'wave':'idle',dir:-1});
     board.rotation.z=rm?0:Math.sin(t*1.3)*.035;board.rotation.x=rm?0:Math.sin(t*.9+1)*.05;
     // the speech bubble starts at Nelka's mouth
@@ -2661,7 +2678,7 @@ const NELKA_HI='Ja som myška Nelka čarodejníčka. Poď sa so mnou učiť a hr
 let nelkaSaid=false;
 // the 🔊 next to the greeting says it again (and does not close the intro)
 function helloAgain(e){if(e)e.stopPropagation();if(Date.now()-(window.helloAt||0)<1500)return;nelkaSaid=false;nelkaHello()}
-function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.8,rate:.82,cs:1});speakSk('Už sa na teba tešíme!',{pitch:1.8,rate:.85,queue:true})};
+function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.8,rate:.82,cs:1});speakSk('Už sa na teba tešíme!',{pitch:1.8,rate:.85,queue:true});speakSk('Poď sa s nami hrať!',{pitch:1.8,rate:.85,queue:true})};
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){document.addEventListener('pointerdown',go,{once:true,capture:true});return}go()}
 // owner: the app opens on mysterious doors with the word "Vstúp". A tap opens them (that first touch also lets the phone
 // speak), warm light floods out, and the intro with the greeting follows at once. Without 3D: two drawn door leaves.
@@ -2781,7 +2798,7 @@ function intro(next,force){
 // the child walks into the castle, then the castle screen comes (without 3D or with reduced motion: at once)
 function introEnter(){if(!introOn||window.IGO||!(window.IGS&&window.IGS.on))return;const d=document.getElementById('intro');
   if(!G3||RM()||!ST||!d||d.querySelector('.i3d.no3d'))return introDone();
-  window.IGO={};d.classList.add('going');SFX.go();introTimers.push(setTimeout(introDone,2100))}
+  window.IGO={};d.classList.add('going');introTimers.push(setTimeout(()=>SFX.magic(),1100),setTimeout(()=>SFX.whoosh(),1600),setTimeout(introDone,3700))}
 function introDone(){
   if(!introOn)return;introOn=false;introTimers.forEach(clearTimeout);introTimers=[];
   const d=document.getElementById('intro');if(d){d.classList.add('out');setTimeout(()=>d.remove(),450)}
