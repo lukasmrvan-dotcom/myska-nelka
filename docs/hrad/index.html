@@ -1231,21 +1231,39 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
 const simW=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
 // a rough sound key: similar consonants together, vowels dropped after the first letter
 const sKey=x=>x.replace(/ph/g,'f').replace(/th/g,'t').replace(/ck|q/g,'k').replace(/[bp]/g,'p').replace(/[dt]/g,'t').replace(/[gkc]/g,'k').replace(/[vfw]/g,'f').replace(/[szx]/g,'s').replace(/(.)(?=.*)/,'$1').replace(/(?!^)[aeiouyh]/g,'').replace(/(.)\1+/g,'$1');
+// owner (2026-12-04): more room - a child who says the word well must pass. Words that sound the same count
+// (eye/I, two/to, four/for…), a near sound key counts, the start of the word counts, and thresholds are lower.
+const HOMO=[['eye','i','aye','ai'],['two','to','too','tu'],['four','for','fore','fo'],['eight','ate','8'],['one','won','wan'],['red','read','rad'],
+  ['blue','blew','blu'],['sun','son'],['sea','see','c','si'],['pear','pair','pare','bear'],['nose','knows','no s'],['hi','high','hai'],['bee','be','b'],
+  ['tea','t','tee'],['you','u','yu'],['why','y'],['ear','here','year','eer'],['hair','hare','her'],['night','knight','nite'],['flower','flour'],
+  ['meat','meet'],['week','weak'],['road','rode'],['tail','tale'],['sail','sale'],['bye','by','buy','bai'],['dear','deer'],['mail','male'],
+  ['right','write','rite'],['new','knew','nu'],['no','know'],['so','sew','sow'],['whole','hole'],['plain','plane'],['wear','where'],['ant','aunt'],
+  ['eat','it','eet'],['egg','ag','eg'],['dog','dock','doc'],['cat','cut','kat','cap'],['bed','bad','bet'],['pen','pan','pin'],['bag','back','bug'],
+  ['three','tree','free'],['six','sex','sics'],['ten','tan','then'],['green','grin'],['pink','ping'],['milk','milch'],['fish','fees'],['house','haus']];
+const homo=x=>{for(const g of HOMO)if(g.includes(x))return g[0];return x};
 function sayMatch(target,alts){const t=sNorm(target).replace(/^(the|a|an|to) /,''),tj=t.replace(/ /g,'');if(!t)return true;
-  return alts.some(a=>{a=sNorm(a);if(!a)return false;const aj=a.replace(/ /g,'');
+  const ht=homo(tj),kt=sKey(tj);
+  return alts.some(a=>{a=sNorm(a);if(!a)return false;const aj=a.replace(/ /g,''),ws=a.split(' ');
     if(a===t||aj===tj||(' '+a+' ').includes(' '+t+' '))return true;
-    const lim=tj.length<=3?.6:tj.length<=6?.62:.68;
+    if(homo(aj)===ht||ws.some(x=>homo(x)===ht))return true;
+    const lim=tj.length<=3?.5:tj.length<=6?.55:.6;
     if(simW(aj,tj)>=lim)return true;
-    if(a.split(' ').some(x=>simW(x,tj)>=lim||(x.length>1&&sKey(x)===sKey(tj))))return true;
-    return sKey(aj)===sKey(tj)})}
+    // any word or any pair of neighbouring words that is close enough
+    const parts=ws.concat(ws.slice(1).map((x,k)=>ws[k]+x));
+    if(parts.some(x=>simW(x,tj)>=lim||(x.length>1&&(sKey(x)===kt||lev(sKey(x),kt)<=(kt.length>3?1:0)))))return true;
+    // the start of the word was right (a child cuts the end, the phone hears a longer word)
+    if(tj.length>=4&&parts.some(x=>x.length>=3&&(tj.startsWith(x.slice(0,Math.min(4,x.length)))&&Math.abs(x.length-tj.length)<=3)))return true;
+    return sKey(aj)===kt||lev(sKey(aj),kt)<=(kt.length>3?1:0)})}
 function sayMsg(t){const m=$('#saymsg');if(m)m.textContent=t}
 function sayListen(){if(!L||L.locked||!SRC)return;const q=L.q[0];if(!q||q.k!=='say')return;
   try{speechSynthesis.cancel()}catch(e){}
   if(REC){try{REC.abort()}catch(e){}REC=null}
-  const r=new SRC();REC=r;r.lang=S.acc==='US'?'en-US':'en-GB';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;
+  const r=new SRC();REC=r;r.lang=S.acc==='US'?'en-US':'en-GB';r.interimResults=true;r.maxAlternatives=10;r.continuous=false;
   const mic=$('#mic');if(mic)mic.classList.add('on');sayMsg('Počúvam… povedz slovo');let got=false;
-  r.onresult=e=>{got=true;const res=e.results[0],alts=[...res].map(x=>x.transcript);
-    if(sayMatch(q.w[0],alts))return sayDone(true);
+  let heard=[],done=false;
+  r.onresult=e=>{if(done)return;got=true;for(const res of e.results)for(const x of res)heard.push(x.transcript);
+    if(sayMatch(q.w[0],heard)){done=true;try{r.abort()}catch(x){}return sayDone(true)}
+    if(![...e.results].some(x=>x.isFinal))return;done=true;const alts=[e.results[e.results.length-1][0].transcript];
     L.sayTry=(L.sayTry|0)+1;SFX.tick(1);
     if(L.sayTry>=3)return sayDone(false,'Dobrý pokus! Ideme ďalej. 💪');
     sayMsg(`Počul som „${alts[0]||'…'}“. Skús ešte raz 🙂`);setTimeout(()=>speak(q.w[0]),300)};
