@@ -616,7 +616,8 @@ function music(kind){if(S.music===false||!S.sfx)kind=null;if(MUS&&MUS.kind===kin
   const g=c.createGain();g.gain.value=.0001;g.gain.setTargetAtTime(kind==='intro'?1:.8,c.currentTime,1.2);g.connect(MIX);
   // deep loud bass on every bar + a soft pad + a gentle piano; the castle has its own chords and melody
   const P={intro:{bar:3.2,ch:[['D3','F3','A3'],['A#2','D3','F3'],['G2','A#2','D3'],['A2','C#3','E3']],mel:[0,1,2,1,3,2],step:.5},
-    castle:{bar:4,ch:[['A2','C3','E3'],['F2','A2','C3'],['C3','E3','G3'],['E2','G#2','B2']],mel:[3,2,1,0,-1,1,0,-1],step:.5}}[kind];
+    castle:{bar:4,ch:[['A2','C3','E3'],['F2','A2','C3'],['C3','E3','G3'],['E2','G#2','B2']],
+      fl:[[[2,0,.45],[1,.5,.45]],[[0,0,.7],[2,.75,.22]],[[1,0,.45],[2,.5,.45]],[[2,0,.3],[1,.33,.3],[0,.66,.3]]]}}[kind];
   MUS={kind,g,next:c.currentTime+.2,i:0,P};
   const pad=(f,t,d,v)=>{const o=c.createOscillator(),lp=c.createBiquadFilter(),e=c.createGain();o.type='sawtooth';o.frequency.value=NOTE(f);
     lp.type='lowpass';lp.frequency.value=520;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+1.1);e.gain.setValueAtTime(v,t+d-1);e.gain.exponentialRampToValueAtTime(.0001,t+d+.6);
@@ -626,11 +627,27 @@ function music(kind){if(S.music===false||!S.sfx)kind=null;if(MUS&&MUS.kind===kin
     o.connect(e);e.connect(g);o.start(t);o.stop(t+d+.05)})};
   const piano=(f,t,v)=>{[[1,1],[2,.35],[3,.12],[4.01,.06]].forEach(([m,a])=>{const o=c.createOscillator(),e=c.createGain();o.type=m===1?'triangle':'sine';o.frequency.value=f*m;
     e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v*a,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+2.2/m+.4);o.connect(e);e.connect(g);if(m===1)e.connect(ECHO);o.start(t);o.stop(t+2.7)})};
+  // a breathy flute with a gentle vibrato, and an "aah" choir (detuned saws through a vowel-like filter)
+  const flute=(f,t,d,v)=>{const o=c.createOscillator(),vib=c.createOscillator(),vg=c.createGain(),e=c.createGain();o.type='sine';o.frequency.value=f;
+    vib.frequency.value=5.2;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.008,t+.5);vib.connect(vg);vg.connect(o.frequency);
+    e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+.18);e.gain.setValueAtTime(v*.85,t+d*.75);e.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(e);e.connect(g);e.connect(ECHO);o.start(t);o.stop(t+d+.05);vib.start(t);vib.stop(t+d+.05);
+    const h=c.createOscillator(),he=c.createGain();h.type='sine';h.frequency.value=f*2;he.gain.setValueAtTime(.0001,t);he.gain.exponentialRampToValueAtTime(v*.18,t+.2);he.gain.exponentialRampToValueAtTime(.0001,t+d);h.connect(he);he.connect(g);h.start(t);h.stop(t+d+.05);
+    if(NOISE){const n=c.createBufferSource(),bp=c.createBiquadFilter(),ne=c.createGain();n.buffer=NOISE;bp.type='bandpass';bp.frequency.value=f*2;bp.Q.value=3;
+      ne.gain.setValueAtTime(.0001,t);ne.gain.exponentialRampToValueAtTime(v*.25,t+.06);ne.gain.exponentialRampToValueAtTime(.0001,t+.35);n.connect(bp);bp.connect(ne);ne.connect(g);n.start(t);n.stop(t+.4)}};
+  const choir=(f,t,d,v)=>{const bp=c.createBiquadFilter(),bp2=c.createBiquadFilter(),e=c.createGain();bp.type='bandpass';bp.frequency.value=750;bp.Q.value=2.5;bp2.type='bandpass';bp2.frequency.value=1150;bp2.Q.value=3;
+    e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+1.4);e.gain.setValueAtTime(v,t+d-1);e.gain.exponentialRampToValueAtTime(.0001,t+d+.8);
+    [-9,0,8].forEach(det=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=det;o.connect(bp);o.connect(bp2);o.start(t);o.stop(t+d+.9)});
+    bp.connect(e);bp2.connect(e);e.connect(g);e.connect(ECHO)};
+  if(!NOISE){NOISE=c.createBuffer(1,c.sampleRate,c.sampleRate);const dd=NOISE.getChannelData(0);for(let k=0;k<dd.length;k++)dd[k]=Math.random()*2-1}
   const bar=()=>{const m=MUS;if(!m||m.g!==g)return;while(m.next<c.currentTime+1.2){const t=m.next,ch=m.P.ch[m.i%m.P.ch.length],B=m.P.bar,root=NOTE(ch[0]);
       bass(root/2,t,B*.95,.34);if(m.kind==='castle')bass(root/2,t+B*.5,B*.45,.2);
-      ch.forEach(f=>pad(f,t,B,.022));
-      const tones=ch.map(f=>NOTE(f)*2).concat([root*4]);
-      m.P.mel.forEach((k,j)=>{if(k<0)return;const tt=t+j*m.P.step*(B/(m.P.mel.length*m.P.step));piano(tones[k%tones.length]*(j%3===2?2:1),tt,.11)});
+      if(m.kind==='castle'){// owner: the castle has its own sound - a soft choir and a mysterious flute instead of the piano
+        ch.forEach(f=>choir(NOTE(f)*2,t,B,.03));
+        const fl=m.P.fl[m.i%m.P.fl.length];fl.forEach(([k,at,len])=>flute(NOTE(ch[k%3])*(k>2?8:4),t+at*B,len*B,.075))}
+      else{ch.forEach(f=>pad(f,t,B,.022));
+        const tones=ch.map(f=>NOTE(f)*2).concat([root*4]);
+        m.P.mel.forEach((k,j)=>{if(k<0)return;const tt=t+j*m.P.step*(B/(m.P.mel.length*m.P.step));piano(tones[k%tones.length]*(j%3===2?2:1),tt,.11)})}
       m.next+=B;m.i++}};
   bar();MUS.tm=setInterval(bar,400)}
 document.addEventListener('visibilitychange',()=>{try{if(!AC)return;if(document.hidden)AC.suspend();else if(S.sfx)AC.resume()}catch(e){}});
@@ -2614,7 +2631,7 @@ const NELKA_HI='Ja som myška Nelka čarodejníčka. Poď sa so mnou učiť a hr
 let nelkaSaid=false;
 // the 🔊 next to the greeting says it again (and does not close the intro)
 function helloAgain(e){if(e)e.stopPropagation();if(Date.now()-(window.helloAt||0)<1500)return;nelkaSaid=false;nelkaHello()}
-function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.85,rate:1.05,cs:1})};
+function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.8,rate:.82,cs:1});speakSk('Už sa na teba tešíme!',{pitch:1.8,rate:.85,queue:true})};
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){document.addEventListener('pointerdown',go,{once:true,capture:true});return}go()}
 // owner: the app opens on mysterious doors with the word "Vstúp". A tap opens them (that first touch also lets the phone
 // speak), warm light floods out, and the intro with the greeting follows at once. Without 3D: two drawn door leaves.
