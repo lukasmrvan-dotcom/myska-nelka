@@ -877,9 +877,9 @@ function buildCastle(sc,cam,st){
       G.position.z+=((on?.9:0)-G.position.z)*(rm?1:.12);
       WM[f].forEach(m=>m.color.setScalar(1-(ff&&!on?.62*fa:0)))});
     hemi.intensity=1.3*(1-.5*fa);moon.intensity=2.1*(1-.45*fa);
-    if(ff){const G=FG[F],sc2=G.scale.x;bub.visible=rim.visible=true;bub.position.set(0,G.position.y,G.position.z+.2);bub.scale.set(KW*.74*sc2,SH*.98*sc2,KD*.62*sc2);
+    if(ff){const G=FG[F],sc2=G.scale.x;bub.visible=rim.visible=false;bub.position.set(0,G.position.y,G.position.z+.2);bub.scale.set(KW*.74*sc2,SH*.98*sc2,KD*.62*sc2);
       rim.position.set(0,G.position.y,G.position.z+KD/2+.35);rim.scale.set(KW*.66*sc2,SH*.86*sc2,1);focL.position.set(0,G.position.y+.3,G.position.z+KD/2+3)}
-    bub.material.opacity=.1*fa;rim.material.opacity=.55*fa;focL.intensity=10*fa;if(fa<.02)bub.visible=rim.visible=false;
+    bub.material.opacity=0;rim.material.opacity=0;focL.intensity=10*fa;if(fa<.02)bub.visible=rim.visible=false;
     castleLabels(cam,W,H,fit);
     broom.visible=true;
     {const G=ff?FG[F]:BG,gs=G.scale.x,fl=ff?CAS.fly:null;
@@ -904,8 +904,8 @@ function buildCastle(sc,cam,st){
 const LV3=typeof THREE!=='undefined'?new THREE.Vector3():null;
 function castleLabels(cam,W,H,fit){if(!LV3)return;const N=nFloors();
   if(ST&&ST.wins&&CAS.focus>=0){const ws=ST.wins[CAS.focus]||[],G=ST.fg[CAS.focus];
-    ws.forEach((w,k)=>{const b=document.getElementById('wc'+k);if(!b)return;w.getWorldPosition(LV3);LV3.y-=.98*G.scale.x;LV3.project(cam);
-      b.style.transform=`translate(${((LV3.x+1)/2*W).toFixed(1)}px,${((1-LV3.y)/2*H).toFixed(1)}px) translate(-50%,-30%)`})}
+    ws.forEach((w,k)=>{const b=document.getElementById('wc'+k);if(!b)return;w.getWorldPosition(LV3);LV3.y-=.72*G.scale.x;LV3.project(cam);
+      b.style.transform=`translate(${((LV3.x+1)/2*W).toFixed(1)}px,${((1-LV3.y)/2*H).toFixed(1)}px) translate(-50%,-50%)`})}
   for(let f=0;f<N;f++){const b=document.getElementById('fl3-'+f);if(!b)continue;
     LV3.set(-CS.KW/2-.25,fyC(f)+CS.SH*.55,CS.KD/2+.25).project(cam);const x=(LV3.x+1)/2*W,y=(1-LV3.y)/2*H,off=f<fit.lo||f>=fit.hi||y<112||y>H-88;
     b.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;b.classList.toggle('off',off)}}
@@ -938,7 +938,7 @@ function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)re
 function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f<0||f>=N)return;
   if(f>op){SFX.bad();toast(`🔒 Najprv otvor dvere na poschodí ${f}. ${FL[f-1]?FL[f-1].n:''}`);return}
   const el=document.getElementById('hero3d');if(!el||!(ST&&ST.castle))return floorSheet(f);
-  if(CAS.focus===f)return;CAS.focus=f;SFX.pop();el.classList.add('focus');
+  if(CAS.focus===f)return;CAS.focus=f;CAS.fAt=Date.now();SFX.pop();el.classList.add('focus');
   const rs=roomsOf(f),kf=floorKeys(f),done=f<op,last=f===N-1,rw=rewardOf(f),ready=doorReady(f),cur=Math.min(op,N-1),nr=f===cur&&op<N&&!ready?nextRoom(f):-1;
   const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
   const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="castleFly(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
@@ -949,7 +949,8 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
    <div class="fp-t"><small>${f+1}. poschodie · ${kf} / ${rs.length} ${emo('🗝️')}</small><b>${escH(FL[f].n)}</b><span>${sub}</span></div>
    <div class="fp-b">${ready?`<button class="play" type="button" onclick="openDoor(${f})">Otvoriť ${emo('🗝️')}</button>`:''}${my}</div></div>`;
   el.appendChild(u)}
-function castleFly(i){if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.pop();
+function castleFly(i){if(ST&&ST.castle&&(CAS.focus<0||floorOf(i)!==CAS.focus||Date.now()-(CAS.fAt||0)<450))return castleFocus(floorOf(i));
+  if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.pop();
   const u=document.querySelector('.focusui');if(u)u.classList.add('out')}
 function castleUnfocus(){if(CAS.focus<0||CAS.fly)return;CAS.focus=-1;const el=document.getElementById('hero3d');if(!el)return;el.classList.remove('focus');
   const u=el.querySelector('.focusui');if(u){u.classList.add('out');setTimeout(()=>u.remove(),200)}}
