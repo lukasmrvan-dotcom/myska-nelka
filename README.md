@@ -1,8 +1,7 @@
-# Myška Nelka 🐭
+# Začarovaný hrad 🏰
 
-Aplikácia na učenie anglických slovíčok pre deti.
+Hra na učenie anglických slovíčok pre deti.
 
-- Webová verzia: https://lukasmrvan-dotcom.github.io/myska-nelka/
-- Android aplikácia: https://lukasmrvan-dotcom.github.io/myska-nelka/stiahnut.html
+- Hra: https://lukasmrvan-dotcom.github.io/myska-nelka/hrad/
 
-© 2026 Myška Nelka. Všetky práva vyhradené.
+© 2026. Všetky práva vyhradené.
