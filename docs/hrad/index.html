@@ -136,6 +136,13 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 .nhint{position:absolute;left:50%;top:calc(118px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3;max-width:92%;padding:8px 14px;border-radius:16px;background:#1c1442d9;border:1px solid #ffd34d88;color:#ffe08a;font-weight:900;font-size:16px;text-align:center;pointer-events:none;box-shadow:0 0 18px #f6b62e55;animation:nhint 5.2s ease forwards}
 .nhint img{width:22px;height:22px;vertical-align:-5px}
 @keyframes nhint{0%{opacity:0;transform:translate(-50%,-8px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#intro .itap{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:5;background:none;border:0;cursor:pointer;padding:20px}
+#intro .itap .orb img{width:min(34vw,150px);height:auto;filter:drop-shadow(0 0 22px #b48cff) drop-shadow(0 0 40px #ffd34d88);animation:orbP 1.6s ease-in-out infinite}
+#intro .itap .hand{position:absolute;right:-6px;bottom:-4px;animation:stHand 1.3s ease-in-out infinite}#intro .itap .hand img{width:56px;height:56px}
+@keyframes orbP{50%{transform:scale(1.08);filter:drop-shadow(0 0 34px #c9a6ff) drop-shadow(0 0 60px #ffd34daa)}}
+#intro.started .itap{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(1.6);transition:opacity .45s,transform .45s}
+#intro:not(.started) .go{display:none}#intro:not(.started) .nsay{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#intro .itap .orb img,#intro .itap .hand{animation:none}}
 #intro.going .go,#intro.going .nsay{opacity:0!important;transition:opacity .3s}
 #intro .i3d.no3d{height:min(74vh,640px)}#intro .i3d.no3d>.nsay{display:none}
 #intro .i3d .fb .ifb{position:relative;height:100%;aspect-ratio:780/1248;max-width:100%;margin:0 auto}#intro .i3d .fb .ifb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
@@ -606,30 +613,36 @@ let MUS=null;
 function music(kind){if(S.music===false||!S.sfx)kind=null;if(MUS&&MUS.kind===kind)return;
   if(MUS){const old=MUS;MUS=null;clearInterval(old.tm);try{old.g.gain.setTargetAtTime(.0001,AC.currentTime,.4);setTimeout(()=>{try{old.g.disconnect()}catch(e){}},2500)}catch(e){}}
   if(!kind)return;const c=ac();if(!c)return;
-  const g=c.createGain();g.gain.value=.0001;g.gain.setTargetAtTime(kind==='intro'?.55:.38,c.currentTime,1.2);g.connect(MIX);
-  const P={intro:{bar:3.4,ch:[['D3','F3','A3'],['A#2','D3','F3'],['G2','A#2','D3'],['A2','C#3','E3']],n:6},
-    castle:{bar:4.4,ch:[['A2','C3','E3'],['F2','A2','C3'],['D3','F3','A3'],['E2','G#2','B2']],n:4}}[kind];
+  const g=c.createGain();g.gain.value=.0001;g.gain.setTargetAtTime(kind==='intro'?1:.8,c.currentTime,1.2);g.connect(MIX);
+  // deep loud bass on every bar + a soft pad + a gentle piano; the castle has its own chords and melody
+  const P={intro:{bar:3.2,ch:[['D3','F3','A3'],['A#2','D3','F3'],['G2','A#2','D3'],['A2','C#3','E3']],mel:[0,1,2,1,3,2],step:.5},
+    castle:{bar:4,ch:[['A2','C3','E3'],['F2','A2','C3'],['C3','E3','G3'],['E2','G#2','B2']],mel:[3,2,1,0,-1,1,0,-1],step:.5}}[kind];
   MUS={kind,g,next:c.currentTime+.2,i:0,P};
-  const pad=(f,t,d,v)=>{[0,7].forEach(det=>{const o=c.createOscillator(),lp=c.createBiquadFilter(),e=c.createGain();o.type=det?'triangle':'sine';o.frequency.value=NOTE(f);o.detune.value=det;
-      lp.type='lowpass';lp.frequency.value=900;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+1.3);e.gain.setValueAtTime(v,t+d-1.2);e.gain.exponentialRampToValueAtTime(.0001,t+d+.6);
-      o.connect(lp);lp.connect(e);e.connect(g);o.start(t);o.stop(t+d+.7)})};
-  const box=(f,t,v)=>{[1,2.76].forEach((m,k)=>{const o=c.createOscillator(),e=c.createGain();o.type='sine';o.frequency.value=f*m;e.gain.setValueAtTime(.0001,t);
-      e.gain.exponentialRampToValueAtTime(v*(k?.25:1),t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+(k?.5:1.6));o.connect(e);e.connect(g);if(!k)e.connect(ECHO);o.start(t);o.stop(t+1.7)})};
-  const bar=()=>{const m=MUS;if(!m||m.g!==g)return;while(m.next<c.currentTime+1.2){const t=m.next,ch=m.P.ch[m.i%m.P.ch.length],B=m.P.bar;
-      ch.forEach(f=>pad(f,t,B,.05));pad(ch[0].replace(/\d/,d=>d-1),t,B,.04);
-      const sc=ch.map(f=>NOTE(f)*4).concat(ch.map(f=>NOTE(f)*8));
-      for(let k=0;k<m.P.n;k++)if(Math.random()<.85)box(sc[(Math.random()*sc.length)|0],t+k*B/m.P.n+Math.random()*.08,.05);
+  const pad=(f,t,d,v)=>{const o=c.createOscillator(),lp=c.createBiquadFilter(),e=c.createGain();o.type='sawtooth';o.frequency.value=NOTE(f);
+    lp.type='lowpass';lp.frequency.value=520;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+1.1);e.gain.setValueAtTime(v,t+d-1);e.gain.exponentialRampToValueAtTime(.0001,t+d+.6);
+    o.connect(lp);lp.connect(e);e.connect(g);o.start(t);o.stop(t+d+.7)};
+  const bass=(f,t,d,v)=>{[[1,'triangle',v],[.5,'sine',v*1.2]].forEach(([m,ty,vv])=>{const o=c.createOscillator(),e=c.createGain();o.type=ty;o.frequency.value=f*m;
+    e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(vv,t+.04);e.gain.exponentialRampToValueAtTime(vv*.45,t+.9);e.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(e);e.connect(g);o.start(t);o.stop(t+d+.05)})};
+  const piano=(f,t,v)=>{[[1,1],[2,.35],[3,.12],[4.01,.06]].forEach(([m,a])=>{const o=c.createOscillator(),e=c.createGain();o.type=m===1?'triangle':'sine';o.frequency.value=f*m;
+    e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v*a,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+2.2/m+.4);o.connect(e);e.connect(g);if(m===1)e.connect(ECHO);o.start(t);o.stop(t+2.7)})};
+  const bar=()=>{const m=MUS;if(!m||m.g!==g)return;while(m.next<c.currentTime+1.2){const t=m.next,ch=m.P.ch[m.i%m.P.ch.length],B=m.P.bar,root=NOTE(ch[0]);
+      bass(root/2,t,B*.95,.34);if(m.kind==='castle')bass(root/2,t+B*.5,B*.45,.2);
+      ch.forEach(f=>pad(f,t,B,.022));
+      const tones=ch.map(f=>NOTE(f)*2).concat([root*4]);
+      m.P.mel.forEach((k,j)=>{if(k<0)return;const tt=t+j*m.P.step*(B/(m.P.mel.length*m.P.step));piano(tones[k%tones.length]*(j%3===2?2:1),tt,.11)});
       m.next+=B;m.i++}};
   bar();MUS.tm=setInterval(bar,400)}
 document.addEventListener('visibilitychange',()=>{try{if(!AC)return;if(document.hidden)AC.suspend();else if(S.sfx)AC.resume()}catch(e){}});
 const SFX={
  // a creaking wooden door, a low thump and a magic chime (the door before a lesson)
- door(){const c=ac();if(!c)return;tone(70,0,.35,'sine',.3,45);
-   const t=c.currentTime+.05,o=c.createOscillator(),bp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';bp.type='bandpass';bp.Q.value=9;bp.frequency.value=900;
-   o.frequency.setValueAtTime(95,t);for(let k=1;k<=14;k++)o.frequency.linearRampToValueAtTime(85+Math.random()*70,t+k*.08);
-   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.1);g.gain.setValueAtTime(.08,t+.9);g.gain.exponentialRampToValueAtTime(.0001,t+1.25);
-   o.connect(bp);bp.connect(g);g.connect(MIX);o.start(t);o.stop(t+1.3);
-   noise(.1,1.4,.04,1200,'bandpass',300);['A4','C5','E5','A5','C6','E6'].forEach((n,k)=>bell(n,.55+k*.11,.1));noise(.55,1.2,.035,6000,'highpass',12000)},
+ // owner: a spooky door - a deep boom, a long low creak, wind and a dark low chord; no beeps
+ door(){const c=ac();if(!c)return;tone(58,0,1.6,'sine',.55,30);tone(116,0,.5,'triangle',.18,60);
+   [[0,2.2,55,1],[.6,1.4,120,.7]].forEach(([d0,len,base,vv])=>{const t=c.currentTime+.08+d0,o=c.createOscillator(),bp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';bp.type='bandpass';bp.Q.value=7;bp.frequency.value=700;
+     o.frequency.setValueAtTime(base,t);for(let k=1;k<=Math.round(len/.07);k++)o.frequency.linearRampToValueAtTime(base*(.8+Math.random()*.9),t+k*.07);
+     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2*vv,t+.15);g.gain.setValueAtTime(.18*vv,t+len*.75);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+     o.connect(bp);bp.connect(g);g.connect(MIX);o.start(t);o.stop(t+len+.05)});
+   noise(.2,2.6,.12,250,'lowpass',900);tone('D2',.3,2.4,'triangle',.12,0,{vib:3,sus:1});tone('G#2',.3,2.4,'triangle',.1,0,{vib:4,sus:1})},
  // soft magic shimmer (a floor lights up)
  magic(){['E5','G#5','B5','E6'].forEach((n,k)=>bell(n,k*.06,.07));noise(0,.6,.03,3000,'bandpass',9000)},
  // whoosh of the broom
@@ -989,7 +1002,7 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
 // owner: on the castle screen Nelka says "<meno>, vyber si poschodie a lekciu!" (once per visit of the app)
 function castleHint(){if(window.hintSaid)return;window.hintSaid=1;const txt=`${childName()}, vyber si poschodie a lekciu!`;
   setTimeout(()=>{const el=document.getElementById('hero3d');if(!el)return;const b=document.createElement('div');b.className='nhint';b.innerHTML=`${emo('🐭')} ${escH(txt)}`;el.appendChild(b);setTimeout(()=>b.remove(),5200);
-    const go=()=>speakSk(txt,{pitch:1.85,rate:1.02});if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)document.addEventListener('pointerdown',go,{once:true,capture:true});else go()},1400)}
+    const go=()=>{speakSk(childName()+'!',{pitch:1.85,rate:1.02,cs:1});speakSk('Vyber si poschodie a lekciu!',{pitch:1.85,rate:1.02,queue:true})};if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)document.addEventListener('pointerdown',go,{once:true,capture:true});else go()},1400)}
 function castleFly(i){if(ST&&ST.castle&&(CAS.focus<0||floorOf(i)!==CAS.focus||Date.now()-(CAS.fAt||0)<450))return castleFocus(floorOf(i));
   if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.whoosh();
   const u=document.querySelector('.focusui');if(u)u.classList.add('out')}
@@ -1163,7 +1176,7 @@ function start(i,go){
   const t=LS()[i],kinds=sayOn()?['pic','en2sk','say','listen','sk2en','type']:['pic','en2sk','listen','sk2en','type'],nk=kinds.length;
   let ws=sh(t.w);while(ws.length<10)ws=ws.concat(sh(t.w));ws=ws.slice(0,10);ws=ws.map((w,k)=>kinds[k%nk]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%nk]]);
   L={i,hearts:3,done:0,total:10,miss:0,combo:0,q:ws.map(x=>({w:x[0],k:x[1]})),sel:null};
-  SFX.go();const tok=L;setTimeout(()=>{if(L===tok&&L.done===0&&L.q[0].k!=='listen')speak(t.n.replace(/^\d+\s*/,'').replace('’',"'"))},450);
+  const tok=L;setTimeout(()=>{if(L===tok&&L.done===0&&L.q[0].k!=='listen')speak(t.n.replace(/^\d+\s*/,'').replace('’',"'"))},450);
   show();
 }
 
@@ -2505,7 +2518,7 @@ function buildGateIntro(sc,cam,o){const rm=RM();
   const sgL=new THREE.PointLight(0xffc670,5,5,1.6);sgL.position.set(0,4.7,-.6);sc.add(sgL);
   const mouth=new THREE.Vector3(),sayEl=o.el&&o.el.querySelector(':scope>.nsay');
   const dd=Math.max(13.6,15.2/(cam.aspect||1)),camB=new THREE.Vector3(0,2.4,-3+dd),camA=new THREE.Vector3(0,2.7,-3+dd*1.1),look=new THREE.Vector3(0,2.85,-3);
-  return t=>{
+  return t0=>{const IG=window.IGS;let t=t0;if(IG){if(!IG.on)t=0;else{if(IG.t0==null)IG.t0=t0;t=t0-IG.t0}}
     const kc=rm?1:Math.min(1,t/4),ec=kc*kc*(3-2*kc);cam.position.lerpVectors(camA,camB,ec);cam.lookAt(look);
     torches.forEach(q=>{const f=rm?1:1+Math.sin(t*13+q.ph)*.07+Math.sin(t*23.7+q.ph*2)*.05;q.L.intensity=6*f;q.fl.scale.set(1,f,1);q.sp.scale.setScalar(1.1*f)});
     if(!rm)flags.forEach((f,i)=>{f.rotation.y=Math.sin(t*1.6+i)*.25});
@@ -2588,17 +2601,20 @@ function nelkaLive(n,t,o){const P=n.userData.P;if(!P)return;o=o||{};const rm=RM(
 // Before the first tap a phone may refuse to speak, so the greeting then waits for the first tap.
 // o: {pitch, male, queue}: a second line (queue) waits for the first instead of cutting it off
 function speakSk(t,o){o=o||{};try{if(!('speechSynthesis' in window))return;const ss=speechSynthesis,vs=ss.getVoices()||[],sk=vs.filter(x=>/^sk/i.test(x.lang)),cs=vs.filter(x=>/^cs/i.test(x.lang));
-  const MALE=/male|muž|filip|jakub|antonin|\bm\b/i,pool=sk.length?sk:cs;
+  const MALE=/male|muž|filip|jakub|antonin|\bm\b/i,pool=o.cs&&cs.length?cs:sk.length?sk:cs;
+  if(!(o.cs&&cs.length)&&pool===sk)t=skName(t);
   const v=(o.male?pool.find(x=>MALE.test(x.name)&&!/female/i.test(x.name)):pool.find(x=>/female|žen|laura|zuzana/i.test(x.name)))||pool[0];
   const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:'sk-SK';if(v)u.voice=v;u.pitch=o.pitch||1.55;u.rate=(S.slow?.92:1)*(o.rate||1);if(!o.queue)ss.cancel();ss.speak(u)}catch(e){}}
 // owner: the intro greets the child by the name of their character, out loud (and written, in case the sound is off)
+// a Slovak voice softens de/te/ne/le in names ("Nielka"): spoken names get a hard sound (ä is read like e)
+const skName=t=>{const n=childName();return n&&/[dtnl]e/i.test(n)?t.split(n).join(n.replace(/([dtnlDTNL])e/g,'$1ä')):t};
 const APP_NAME='Tajomný zámok'; // owner (2026-12-04): new name of the app, was Začarovaný hrad
 const helloName=()=>`Ahoj ${childName()}!`; // owner: short, just the child's name
 const NELKA_HI='Ja som myška Nelka čarodejníčka. Poď sa so mnou učiť a hrať!';
 let nelkaSaid=false;
 // the 🔊 next to the greeting says it again (and does not close the intro)
 function helloAgain(e){if(e)e.stopPropagation();if(Date.now()-(window.helloAt||0)<1500)return;nelkaSaid=false;nelkaHello()}
-function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.85,rate:1.05})};
+function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelkaSaid=true;window.helloAt=Date.now();speakSk(`Ahoj ${childName()}!`,{pitch:1.85,rate:1.05,cs:1})};
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){document.addEventListener('pointerdown',go,{once:true,capture:true});return}go()}
 // owner: the app opens on mysterious doors with the word "Vstúp". A tap opens them (that first touch also lets the phone
 // speak), warm light floods out, and the intro with the greeting follows at once. Without 3D: two drawn door leaves.
@@ -2700,21 +2716,23 @@ function intro(next,force){
   d.innerHTML=`<div class="i3d${G3?'':' no3d'}" id="i3d"><div class="fb"><div class="ifb"><img src="img/uvod.webp" alt="">${say}</div></div>${say}</div>
 <h1>${APP_NAME}</h1>
 <p class="hi">${escH(helloName())}</p>
-<button class="btn go" type="button">Vstúp ▶</button>`;
+<button class="btn go" type="button">Vstúp ▶</button>
+<button class="itap" type="button" aria-label="Ťukni a začni"><span class="orb">${emo('🔮')}</span><span class="hand">${emo('👆')}</span></button>`;
   document.body.appendChild(d);
   // owner: a phone plays sound only after a touch - the first tap anywhere starts the music and Nelka's greeting,
   // only the Vstúp button walks into the castle
-  const snd=()=>{if(!introOn)return;music('intro');SFX.star(0);setTimeout(()=>SFX.star(2),300)};
-  if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)document.addEventListener('pointerdown',snd,{once:true,capture:true});else setTimeout(snd,300);
-  d.addEventListener('click',e=>{if(e.target.closest('.go'))introEnter()});
+  // owner: the intro waits for a tap on the glowing crystal ball; the tap starts the animation, the music and the greeting
+  window.IGS={on:false,t0:null};
+  const begin=()=>{if(!introOn||window.IGS.on)return;window.IGS.on=true;d.classList.add('started');music('intro');SFX.magic();
+    const i3=document.getElementById('i3d');T(()=>i3&&i3.classList.add('say'),500);T(()=>{nelkaSaid=false;nelkaHello()},600);T(introEnter,25000)};
+  d.addEventListener('click',e=>{if(e.target.closest('.go'))introEnter();else begin()});
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
   const i3=document.getElementById('i3d');
   if(G3)stage(i3,(sc,cam)=>buildGateIntro(sc,cam,{av:av(),wear:S.wear,el:i3}));
-  T(()=>i3.classList.add('say'),500);T(nelkaHello,600);
-  T(introEnter,25000);
+
 }
 // the child walks into the castle, then the castle screen comes (without 3D or with reduced motion: at once)
-function introEnter(){if(!introOn||window.IGO)return;const d=document.getElementById('intro');
+function introEnter(){if(!introOn||window.IGO||!(window.IGS&&window.IGS.on))return;const d=document.getElementById('intro');
   if(!G3||RM()||!ST||!d||d.querySelector('.i3d.no3d'))return introDone();
   window.IGO={};d.classList.add('going');SFX.go();introTimers.push(setTimeout(introDone,2100))}
 function introDone(){
