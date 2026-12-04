@@ -16,7 +16,7 @@ html.night body{min-height:100vh;background:radial-gradient(120% 60% at 50% -10%
 html.night body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 78% 12%,#fff9,transparent),radial-gradient(1.5px 1.5px at 40% 30%,#ffe9a8aa,transparent),radial-gradient(1px 1px at 88% 44%,#fff8,transparent),radial-gradient(1.5px 1.5px at 22% 62%,#fff7,transparent),radial-gradient(1px 1px at 64% 70%,#ffe9a8aa,transparent),radial-gradient(1px 1px at 8% 86%,#fff8,transparent),radial-gradient(1.5px 1.5px at 92% 82%,#fff7,transparent)}
 html.night #app{position:relative;z-index:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
 #app{max-width:560px;margin:0 auto;padding:16px}
@@ -106,7 +106,7 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 @media(prefers-reduced-motion:reduce){.wcap.nx{animation:none}.fpanel,.focusui{animation:none}}
 @media(prefers-reduced-motion:reduce){.hchips .ph.rdy{animation:none}}
 .hero .lbls{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-.fl3{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 3px;border-radius:999px;border:1px solid #ffffff55;background:#1c1442d9;color:#fff;font:inherit;font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap;max-width:64%;cursor:pointer;box-shadow:0 3px 10px #0007;transition:opacity .25s;will-change:transform}
+.fl3{position:absolute;left:0;top:0;pointer-events:auto;min-height:30px;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 3px;border-radius:999px;border:1px solid #ffffff55;background:#1c1442d9;color:#fff;font:inherit;font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap;max-width:64%;cursor:pointer;box-shadow:0 3px 10px #0007;transition:opacity .25s;will-change:transform}
 .fl3 i{font-style:normal;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#6b4bd8;font-size:11px;flex:none}
 .fl3 img{width:17px;height:17px;flex:none}.fl3 b{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fl3 span{display:inline-flex;align-items:center;gap:1px;color:#ffe08a;flex:none}.fl3 span img{width:14px;height:14px}
@@ -135,12 +135,12 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 #intro .i3d~h1,#intro .i3d~.hi{display:none}
 #intro .i3d.no3d{height:min(74vh,640px)}#intro .i3d.no3d>.nsay{display:none}
 #intro .i3d .fb .ifb{position:relative;height:100%;aspect-ratio:780/1248;max-width:100%;margin:0 auto}#intro .i3d .fb .ifb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
-#intro .ifb .nsay{left:69.3%;top:63.7%}
-#intro .nsay{position:absolute;left:-999px;top:0;z-index:2;pointer-events:none;width:0;height:0}
-#intro .nsay b{position:absolute;right:10px;bottom:26px;display:block;white-space:nowrap;font-size:32px;font-weight:900;font-family:Georgia,"Times New Roman",serif;letter-spacing:.02em}
+#intro .ifb .nsay{left:50%;top:auto;bottom:6%}
+#intro .nsay{position:absolute;left:50%;top:auto;bottom:9%;z-index:2;pointer-events:none;width:0;height:0}
+#intro .nsay b{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:block;white-space:nowrap;font-size:32px;font-weight:900;font-family:Georgia,"Times New Roman",serif;letter-spacing:.02em}
 #intro .nsay i{font-style:normal;display:inline-block;opacity:0;color:#ffd34d;background:linear-gradient(#fff6c2,#ffd34d 55%,#ff9f1c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 6px #ffb020) drop-shadow(0 2px 0 #5a2d00)}
 #intro .i3d.say .nsay i{animation:sayL .9s cubic-bezier(.2,.8,.3,1.2) forwards}
-@keyframes sayL{0%{opacity:0;transform:translate(var(--dx),28px) scale(.15) rotate(25deg)}35%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes sayL{0%{opacity:0;transform:translate(var(--dx),-70px) scale(.15) rotate(25deg)}35%{opacity:1}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#intro .i3d.say .nsay i{animation:none;opacity:1}}
 #intro .sub{font-size:19px;font-weight:700;color:var(--mut);margin:4px 0 0;padding:0 18px;max-width:520px;text-wrap:balance;text-align:center;opacity:0;animation:fadeUp .6s 3.6s forwards}
 #intro .go{width:auto;padding:14px 38px;margin-top:18px;opacity:0;animation:fadeUp .5s 4s forwards,pulse 1.2s 4.6s ease-in-out infinite}
@@ -717,7 +717,7 @@ function castleHtml(){
   if(CAS.n!==N||CAS.cur!==cur||CAS.view<0)Object.assign(CAS,{view:cur,n:N,cur});CAS.focus=-1;
   const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Vstúp'} ▶</button>`;
   const lbl=FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),kf=floorKeys(f);
-    return `<button class="fl3 off${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl3-${f}" type="button" onclick="castleFocus(${f})"><i>${f+1}</i>${emo(fl.i)}<b>${escH(fl.n)}</b><span>${locked?emo('🔒'):done?emo('✅'):`${kf}/${rs.length}${emo('🗝️')}`}</span></button>`}).join('');
+    return `<button class="fl3 off${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl3-${f}" type="button" onclick="castleFocus(${f})"><i>${f+1}</i><span>${locked?emo('🔒'):done?emo('✅'):emo(fl.i)}</span></button>`}).join('');
   const tix=S.tix|0;
   const have=myItems();
   const hero=`<div class="hero full${G3?'':' no3d'}" id="hero3d"><div class="fb">${emo('🏰')}</div><div class="lbls">${lbl}</div><div class="flrlist">${floorList()}</div>
@@ -878,7 +878,7 @@ function castleLabels(cam,W,H,fit){if(!LV3)return;const N=nFloors();
     ws.forEach((w,k)=>{const b=document.getElementById('wc'+k);if(!b)return;w.getWorldPosition(LV3);LV3.y-=.98*G.scale.x;LV3.project(cam);
       b.style.transform=`translate(${((LV3.x+1)/2*W).toFixed(1)}px,${((1-LV3.y)/2*H).toFixed(1)}px) translate(-50%,-30%)`})}
   for(let f=0;f<N;f++){const b=document.getElementById('fl3-'+f);if(!b)continue;
-    LV3.set(0,fyC(f)+.12,CS.KD/2+.25).project(cam);const x=(LV3.x+1)/2*W,y=(1-LV3.y)/2*H,off=f<fit.lo||f>=fit.hi||y<112||y>H-88;
+    LV3.set(-CS.KW/2-.25,fyC(f)+CS.SH*.55,CS.KD/2+.25).project(cam);const x=(LV3.x+1)/2*W,y=(1-LV3.y)/2*H,off=f<fit.lo||f>=fit.hi||y<112||y>H-88;
     b.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;b.classList.toggle('off',off)}}
 // The castle is first drawn as a still picture (works wherever the header face works); the moving 3D castle replaces it
 // only after its first frames are checked to really contain pixels - some phones run the loop but show nothing.
@@ -893,7 +893,10 @@ function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)re
   if(still){const im=document.createElement('img');im.className='still';im.src=still;im.alt='';el.prepend(im)}else el.classList.add('no3d');
   const st=stage(el,buildCastle);if(!st)return;st.cam.far=200;st.cam.updateProjectionMatrix();
   st.verify=ok=>{dbg('live castle pixels',ok);const im=el.querySelector('img.still');
-    if(ok){if(im)im.remove()}else{stageStop();st.r.domElement.remove();if(!im)el.classList.add('no3d')}};
+    if(ok){if(im)im.remove();
+      // owner: the castle opens with the camera flying to the current floor, which puffs up like a bubble
+      setTimeout(()=>{if(ST===st&&CAS.focus<0&&!document.querySelector('.fsheet,#starttap,#intro'))castleFocus(CAS.cur)},900)}
+    else{stageStop();st.r.domElement.remove();if(!im)el.classList.add('no3d')}};
   // a tap on a window starts its lesson, a tap on a storey opens its rooms
   let pd=null;el.onpointerdown=e=>{pd=[e.clientX,e.clientY]};
   el.onpointerup=e=>{const p=pd;pd=null;if(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])>12||e.target.tagName!=='CANVAS'||!ST||!ST.castle)return;
@@ -2437,8 +2440,7 @@ function buildGateIntro(sc,cam,o){const rm=RM();
     nelkaLive(ne,t,{mode:rm?'wave':t<.6?'point':t<4?'wave':'idle',dir:-1});
     board.rotation.z=rm?0:Math.sin(t*1.3)*.035;board.rotation.x=rm?0:Math.sin(t*.9+1)*.05;
     // the speech bubble starts at Nelka's mouth
-    if(sayEl){ne.userData.P.head.getWorldPosition(mouth);mouth.y-=.06;mouth.z+=.25;mouth.project(cam);
-      sayEl.style.left=((mouth.x+1)/2*o.el.clientWidth).toFixed(1)+'px';sayEl.style.top=((1-mouth.y)/2*o.el.clientHeight).toFixed(1)+'px'}}}
+}}
 // ---- Myška Nelka the little sorceress: the child's guide (owner). A small grey mouse in a starry purple cloak and a
 // pointed hat, with a wand whose star glows. She greets, points the way and cheers; Iskrík stays as her friend who
 // says the English words. userData.P: head, ears, eyes (blink), armR (wand arm), wand, star, tail. ----
@@ -2612,12 +2614,12 @@ function intro(next,force){
   introOn=true;introNext=next;
   const d=document.createElement('div');d.id='intro';d.className='night';
   // Nelka's speech bubble; without 3D it sits on a picture of the same scene (img/uvod.webp, her mouth at 69.3% / 63.7%)
-  const n=[...helloName()].length,say=`<div class="nsay" aria-hidden="true"><b>${[...helloName()].map((c,k)=>`<i style="animation-delay:${(.3+k*.13).toFixed(2)}s;--dx:${((n-k)*17+8)}px">${c===' '?'&nbsp;':escH(c)}</i>`).join('')}</b></div>`;
+  const n=[...helloName()].length,say=`<div class="nsay" aria-hidden="true"><b>${[...helloName()].map((c,k)=>`<i style="animation-delay:${(.3+k*.13).toFixed(2)}s;--dx:${((n-k)*12+20)}px">${c===' '?'&nbsp;':escH(c)}</i>`).join('')}</b></div>`;
   d.innerHTML=`<button class="skip" type="button">Preskočiť ⏭</button>
 <div class="i3d${G3?'':' no3d'}" id="i3d"><div class="fb"><div class="ifb"><img src="img/uvod.webp" alt="">${say}</div></div>${say}</div>
 <h1>${APP_NAME}</h1>
 <p class="hi">${escH(helloName())}</p>
-<button class="btn go" type="button">Začať ▶</button>`;
+<button class="btn go" type="button">Vstúp ▶</button>`;
   document.body.appendChild(d);
   d.addEventListener('click',introDone);
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
