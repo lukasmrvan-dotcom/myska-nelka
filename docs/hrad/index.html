@@ -1190,9 +1190,13 @@ function start(i,go){
   if(!roomOpen(i)){toast('🔒 Táto izba je ešte zamknutá.');return home()}
   music(null);
   if(!go&&LS()[i]){const f=floorOf(i),fl=f>=0?FLOORS_()[f]:null;return startTap(()=>start(i,true),(fl?fl.n+' · ':'')+LS()[i].n)}
-  const t=LS()[i],kinds=sayOn()?['pic','en2sk','say','listen','sk2en','type']:['pic','en2sk','listen','sk2en','type'],nk=kinds.length;
+  const t=LS()[i],kinds=['pic','en2sk','listen','sk2en','type'],nk=kinds.length;
   let ws=sh(t.w);while(ws.length<10)ws=ws.concat(sh(t.w));ws=ws.slice(0,10);ws=ws.map((w,k)=>kinds[k%nk]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%nk]]);
   L={i,hearts:3,done:0,total:10,miss:0,combo:0,q:ws.map(x=>({w:x[0],k:x[1]})),sel:null};
+  // owner: in every lesson 2-3 questions say a word aloud, spread out (never two in a row, not the first one)
+  if(sayOn()){const n=2+(Math.random()<.5?1:0),pos=[];let tries=0;
+    while(pos.length<n&&tries++<50){const k=1+((Math.random()*(L.q.length-1))|0);if(!pos.some(p=>Math.abs(p-k)<2))pos.push(k)}
+    pos.forEach(k=>{if(L.q[k])L.q[k].k='say'})}
   const tok=L;setTimeout(()=>{if(L===tok&&L.done===0&&L.q[0].k!=='listen')speak(t.n.replace(/^\d+\s*/,'').replace('’',"'"))},450);
   show();
 }
