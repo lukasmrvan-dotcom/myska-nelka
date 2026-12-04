@@ -133,6 +133,7 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 /* owner: with 3D the name hangs on a sign in the scene and Nelka says "Ahoj <meno>!" in a bubble from her mouth */
 #intro .i3d:not(.no3d){height:min(74vh,640px)}
 #intro .i3d~h1,#intro .i3d~.hi{display:none}
+#intro.going .go,#intro.going .nsay{opacity:0!important;transition:opacity .3s}
 #intro .i3d.no3d{height:min(74vh,640px)}#intro .i3d.no3d>.nsay{display:none}
 #intro .i3d .fb .ifb{position:relative;height:100%;aspect-ratio:780/1248;max-width:100%;margin:0 auto}#intro .i3d .fb .ifb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
 #intro .ifb .nsay{left:50%;top:auto;bottom:6%}
@@ -2465,7 +2466,13 @@ function buildGateIntro(sc,cam,o){const rm=RM();
     const kc=rm?1:Math.min(1,t/4),ec=kc*kc*(3-2*kc);cam.position.lerpVectors(camA,camB,ec);cam.lookAt(look);
     torches.forEach(q=>{const f=rm?1:1+Math.sin(t*13+q.ph)*.07+Math.sin(t*23.7+q.ph*2)*.05;q.L.intensity=6*f;q.fl.scale.set(1,f,1);q.sp.scale.setScalar(1.1*f)});
     if(!rm)flags.forEach((f,i)=>{f.rotation.y=Math.sin(t*1.6+i)*.25});
-    if(rm||t>=2.2){c.position.set(-1.6,0,2.2);c.rotation.y=rm?.25:Math.max(.25,c.rotation.y-.09);pose(c,!rm&&t>2.6?'wave':'idle',t)}
+    const go=window.IGO;if(go&&go.t0==null)go.t0=t;
+    if(go&&!rm){// owner: after "Vstúp" the child walks up the path and in through the gate
+      const g=t-go.t0;if(!go.p0)go.p0=c.position.clone();
+      if(g<.7){const k=g/.7;c.position.set(go.p0.x+(0-go.p0.x)*k,0,go.p0.z+(1.3-go.p0.z)*k);c.rotation.y=Math.atan2(-go.p0.x,1.3-go.p0.z)}
+      else{const k=Math.min(1,(g-.7)/1.3);c.position.set(0,0,1.3-k*5.3);c.rotation.y=Math.PI;c.scale.setScalar(1-.38*Math.min(1,k*1.6))}
+      pose(c,'walk',t)}
+    else if(rm||t>=2.2){c.position.set(-1.6,0,2.2);c.rotation.y=rm?.25:Math.max(.25,c.rotation.y-.09);pose(c,!rm&&t>2.6?'wave':'idle',t)}
     else{const k=t/2.2,e=1-Math.pow(1-k,2);c.position.set(-6.4+e*4.8,Math.abs(Math.sin(t*9))*.12,2.2);c.rotation.y=Math.PI/2*.85;pose(c,'walk',t)}
     const kd=rm?1:Math.min(1,Math.max(0,(t-.8)/2)),ed=1-Math.pow(1-kd,3);
     dr.position.set(5.6-ed*4,3.9-ed*1.85+Math.sin(t*(rm?1:2.2))*(rm?.04:.13),2);dr.rotation.y=-.6+(1-ed)*-.3;dragonLive(dr,t,{perch:false});
@@ -2643,7 +2650,7 @@ function buildDoors(sc,cam,st){const rm=RM();sc.children.filter(c=>c.isLight).fo
     const z=rm||pic?dd:dd-e*e*(dd-1.2);cam.position.set(0,1.9+(pic?0:e*.5),z);cam.lookAt(0,2.25-(pic?0:e*.1),-1)}}
 function intro(next,force){
   if(!force&&S.intro===false)return next();
-  introOn=true;introNext=next;
+  introOn=true;introNext=next;window.IGO=null;
   const d=document.createElement('div');d.id='intro';d.className='night';
   // Nelka's speech bubble; without 3D it sits on a picture of the same scene (img/uvod.webp, her mouth at 69.3% / 63.7%)
   const n=[...helloName()].length,say=`<div class="nsay" aria-hidden="true"><b>${[...helloName()].map((c,k)=>`<i style="animation-delay:${(.3+k*.13).toFixed(2)}s;--dx:${((n-k)*12+20)}px">${c===' '?'&nbsp;':escH(c)}</i>`).join('')}</b></div>`;
@@ -2652,15 +2659,19 @@ function intro(next,force){
 <p class="hi">${escH(helloName())}</p>
 <button class="btn go" type="button">Vstúp ▶</button>`;
   document.body.appendChild(d);
-  d.addEventListener('click',introDone);
+  d.addEventListener('click',introEnter);
   const T=(f,ms)=>introTimers.push(setTimeout(f,ms));
   SFX.intro();
   const i3=document.getElementById('i3d');
   if(G3)stage(i3,(sc,cam)=>buildGateIntro(sc,cam,{av:av(),wear:S.wear,el:i3}));
   T(()=>i3.classList.add('say'),500);T(nelkaHello,600);
   T(()=>{SFX.star(0)},2300);T(()=>{SFX.star(1)},2600);T(()=>{SFX.star(2)},2900);
-  T(introDone,6500);
+  T(introEnter,6500);
 }
+// the child walks into the castle, then the castle screen comes (without 3D or with reduced motion: at once)
+function introEnter(){if(!introOn||window.IGO)return;const d=document.getElementById('intro');
+  if(!G3||RM()||!ST||!d||d.querySelector('.i3d.no3d'))return introDone();
+  window.IGO={};d.classList.add('going');SFX.go();introTimers.push(setTimeout(introDone,2100))}
 function introDone(){
   if(!introOn)return;introOn=false;introTimers.forEach(clearTimeout);introTimers=[];
   const d=document.getElementById('intro');if(d){d.classList.add('out');setTimeout(()=>d.remove(),450)}
