@@ -714,7 +714,7 @@ function floorSheet(f){const FL=FLOORS_(),op=opened();
 function castleView(dir){const N=nFloors(),h=(CS.CV-1)/2;CAS.view=Math.max(h,Math.min(N-1-h,CAS.view+dir*3));SFX.pop();if(!(ST&&ST.castle))castleStage()}
 function castleHtml(){
   ensureRoute();const FL=FLOORS_(),N=FL.length,op=opened(),cur=Math.min(op,N-1),all=op>=N,rsC=roomsOf(cur),keys=floorKeys(cur),ready=doorReady(cur),nr=nextRoom(cur);
-  if(CAS.n!==N||CAS.cur!==cur||CAS.view<0)Object.assign(CAS,{view:cur,n:N,cur});CAS.focus=-1;
+  if(CAS.n!==N||CAS.cur!==cur||CAS.view<0)Object.assign(CAS,{view:cur,n:N,cur});CAS.focus=-1;CAS.fly=null;
   const act=ready?`<button class="play" onclick="openDoor(${cur})">Otvoriť ${emo('🗝️')}</button>`:`<button class="play" onclick="start(${nr})">${all?'Opakovať':'Vstúp'} ▶</button>`;
   const lbl=FL.map((fl,f)=>{const locked=f>op,done=f<op,rs=roomsOf(f),kf=floorKeys(f);
     return `<button class="fl3 off${locked?' lock':done?' done':''}${f===cur&&!all?' cur':''}" id="fl3-${f}" type="button" onclick="castleFocus(${f})"><i>${f+1}</i><span>${locked?emo('🔒'):done?emo('✅'):emo(fl.i)}</span></button>`}).join('');
@@ -830,16 +830,29 @@ function buildCastle(sc,cam,st){
   tower(-4.45,.9,1.12,top+1.1,2.7,true);tower(4.45,.9,1.12,top+1.1,2.7,true);
   // the balcony of the current floor, with the child, Nelka and Iskrík
   const bf=all?N-1:cur,BG=FG[bf],by=-SH/2,byW=fyC(bf);
-  part(new THREE.BoxGeometry(KW+.7,.22,1.35),ledge,0,by+.02,FZ+.6,BG);
-  for(let x=-3.6;x<=3.65;x+=.6)if(Math.abs(x)>3.0)part(new THREE.BoxGeometry(.09,.42,.09),stoneC,x,by+.33,FZ+1.18,BG);
-  [-1,1].forEach(sg=>part(new THREE.BoxGeometry(.7,.08,.12),stoneC,sg*3.35,by+.56,FZ+1.18,BG));
-  const kid=makeChild(av(),S.wear);kid.scale.setScalar(.42);kid.position.set(3.3,by+.13,FZ+.72);kid.rotation.y=-.1;BG.add(kid);
-  const ne=makeNelka();ne.scale.setScalar(.8);ne.position.set(-3.3,by+.13,FZ+.72);ne.rotation.y=.35;BG.add(ne);
   // the bubble round a chosen floor (owner: the floor puffs up like a bubble, no new screen)
   const bub=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));bub.visible=false;castle.add(bub);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.022,8,64),new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));rim.visible=false;castle.add(rim);
   const focL=new THREE.PointLight(0xffd59a,0,12,1.4);castle.add(focL);
   const dr=makeDragon();dr.scale.setScalar(.72);castle.add(dr);
+  // owner: over a chosen floor Nelka flies on a broom with the child sitting behind her; a tapped window -> she flies
+  // there, the child jumps off and goes in through the window, then the lesson starts (CAS.fly)
+  const BS=1.45,broom=new THREE.Group();broom.visible=false;broom.scale.setScalar(BS);castle.add(broom);
+  {const hw=std({map:texRep('wood',.25,3),color:0xa07050,roughness:.65}),rb=texRnd(77);
+    const cv=new THREE.CatmullRomCurve3([[-1.02,0,0],[-.5,.03,.02],[0,-.01,-.02],[.5,.025,.015],[.95,-.02,0],[1.3,.04,-.02]].map(q=>new THREE.Vector3(...q)));
+    part(new THREE.TubeGeometry(cv,40,.036,8,false),hw,0,0,0,broom);part(new THREE.SphereGeometry(.045,10,8),hw,1.31,.04,-.02,broom);
+    [[-.2,.04],[.62,-.035]].forEach(([x,z])=>part(new THREE.SphereGeometry(.028,8,6),hw,x,.012,z,broom));
+    const twigC=[0xc8a25a,0xb08a48,0xd6b56c,0x9c7640,0xbf9a55],twigM=twigC.map(c=>std({color:c,roughness:.92}));
+    part(new THREE.ConeGeometry(.2,.8,14,1,true),std({color:0xb8924c,roughness:.95,side:THREE.DoubleSide}),-1.42,0,0,broom).rotation.z=Math.PI/2;
+    for(let k=0;k<46;k++){const a=rb()*Math.PI*2,r0=.03+rb()*.06,r1=.1+rb()*.2,L=.75+rb()*.25,
+      a0=new THREE.Vector3(-.98,Math.sin(a)*r0,Math.cos(a)*r0),a1=new THREE.Vector3(-.98-L,Math.sin(a)*r1+(rb()-.5)*.05,Math.cos(a)*r1),
+      d=a1.clone().sub(a0),tw=new THREE.Mesh(new THREE.CylinderGeometry(.007,.011,d.length(),4),twigM[k%twigM.length]);
+      tw.position.copy(a0).add(a1).multiplyScalar(.5);tw.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());broom.add(tw)}
+    const rope=std({color:0x6e5434,roughness:.95});[-1.0,-1.1].forEach(x=>part(new THREE.TorusGeometry(.068,.016,6,16),rope,x,0,0,broom).rotation.y=Math.PI/2)}
+  const rider=makeNelka();rider.scale.setScalar(.62);rider.position.set(.42,-.2,0);rider.rotation.y=Math.PI/2;broom.add(rider);
+  const kid2=makeChild(av(),S.wear);kid2.scale.setScalar(.32);kid2.rotation.y=Math.PI/2;broom.add(kid2);
+  const sparkG=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),glowM());sparkG.position.set(-1.95,0,0);broom.add(sparkG);
+  const bw=new THREE.Vector3(),KS=new THREE.Vector3(-.38,-.25,0);let bx=null,fT0=null,fFrom=null,gone=false;
   // sky: stars and the moon
   const sg=new THREE.BufferGeometry(),pts=[];for(let i=0;i<260;i++)pts.push((rr()-.5)*130,-8+rr()*(top+50),-45-rr()*25);
   sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xfff4d0,size:.28,fog:false})));
@@ -868,7 +881,23 @@ function buildCastle(sc,cam,st){
       rim.position.set(0,G.position.y,G.position.z+KD/2+.35);rim.scale.set(KW*.66*sc2,SH*.86*sc2,1);focL.position.set(0,G.position.y+.3,G.position.z+KD/2+3)}
     bub.material.opacity=.1*fa;rim.material.opacity=.55*fa;focL.intensity=10*fa;if(fa<.02)bub.visible=rim.visible=false;
     castleLabels(cam,W,H,fit);
-    nelkaLive(ne,t,{mode:(t%9)<2.2?'wave':'point',dir:1});pose(kid,(t%7)<1.5?'wave':'idle',t);
+    broom.visible=true;
+    {const G=ff?FG[F]:BG,gs=G.scale.x,fl=ff?CAS.fly:null;
+      // hovering over the windows of the chosen floor
+      let px=-.6+Math.sin(t*.55)*.45,py=G.position.y+SH*.5*gs+.5+Math.sin(t*2.1)*.07,pz=G.position.z+FZ+1.1,ry=-.12+Math.sin(t*.55+1.2)*.12;
+      if(fl){const w=(WN[F]||[]).find(m=>m.userData.room===fl.room);
+        if(!w||rm){if(!fl.done){fl.done=1;setTimeout(()=>start(fl.room,false),rm?100:0)}}
+        else{if(fT0===null){fT0=t;fFrom=broom.position.clone();gone=false}w.getWorldPosition(bw);
+          const sg=bw.x>.5?-1:1,tx=bw.x+sg*1.05,ty=bw.y-.2,tz=bw.z+1.05,k=Math.min(1,(t-fT0)/1.1),e=k*k*(3-2*k);
+          px=fFrom.x+(tx-fFrom.x)*e;py=fFrom.y+(ty-fFrom.y)*e+Math.sin(k*Math.PI)*.35;pz=fFrom.z+(tz-fFrom.z)*e;ry=-.12;
+          const j=Math.max(0,Math.min(1,(t-fT0-1.15)/.75));
+          if(j>0){// the child jumps off into the window, getting smaller as it goes in
+            const lx=(bw.x-tx)/BS,ly=(bw.y-ty-.35)/BS,lz=(bw.z-tz)/BS;kid2.position.set(KS.x+(lx-KS.x)*j,KS.y+(ly-KS.y)*j+Math.sin(j*Math.PI)*.4,lz*j);kid2.rotation.y=Math.PI/2*(1-j);kid2.scale.setScalar(.32*(1-.75*j*j));pose(kid2,'walk',t);
+            if(j>=1&&!gone){gone=true;fl.done=1;setTimeout(()=>start(fl.room,false),150)}}}}
+      if(!fl||fT0===null){kid2.position.copy(KS);kid2.scale.setScalar(.32);kid2.rotation.y=Math.PI/2;fT0=null}
+      if(!fl||(t-(fT0||t))<1.15){const P=kid2.userData.P;if(P){P.legs[0].rotation.x=P.legs[1].rotation.x=-1.3;P.arms[0].rotation.x=P.arms[1].rotation.x=-1.05;P.arms[0].rotation.z=-.1;P.arms[1].rotation.z=.1;P.legs[0].rotation.z=-.25;P.legs[1].rotation.z=.25;P.head.rotation.y=-1}}
+      broom.position.set(px,py,pz);broom.rotation.set(Math.sin(t*1.7)*.04,ry,Math.sin(t*2.1)*.05);
+      nelkaLive(rider,t,{mode:fl?'point':'idle',dir:1});rider.userData.P.head.rotation.y=-1.05;sparkG.material.opacity=.4+Math.sin(t*9)*.2}
     if(!rm){flames.forEach((f,i)=>f.scale.set(1,1+Math.sin(t*13+i*2)*.08,1));star.rotation.y=t*.8;pulses.forEach(g=>{const s=1+Math.sin(t*3.2)*.12;g.scale.set(s,s,1);g.material.opacity=.6+Math.sin(t*3.2)*.25})}
     const da=t*.42;dr.position.set(Math.sin(da)*6.8,byW+SH*.75+Math.sin(t*1.7)*.3,1+Math.cos(da)*5.6);dr.rotation.y=Math.atan2(Math.cos(da)*6.8,-Math.sin(da)*5.6);flap(dr,t)}}
 // the storey labels follow the castle on screen
@@ -902,7 +931,7 @@ function castleStage(){const el=document.getElementById('hero3d');if(!el||!G3)re
   el.onpointerup=e=>{const p=pd;pd=null;if(!p||Math.hypot(e.clientX-p[0],e.clientY-p[1])>12||e.target.tagName!=='CANVAS'||!ST||!ST.castle)return;
     const rc=el.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,ST.cam);
     const h=ray.intersectObjects(ST.picks,false)[0];if(!h){castleUnfocus();return}const u=h.object.userData;
-    if(CAS.focus>=0&&u.fl===CAS.focus){if(u.room!==undefined){SFX.pop();start(u.room)}return}
+    if(CAS.focus>=0&&u.fl===CAS.focus){if(u.room!==undefined)castleFly(u.room);return}
     castleFocus(u.fl)};}
 // owner: a chosen floor puffs up in the castle like a bubble (no new screen): its windows are the rooms, names under
 // them; at the bottom the floor's door and "Moje slovíčka"; a tap beside the floor or ✕ goes back to the whole castle
@@ -912,7 +941,7 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
   if(CAS.focus===f)return;CAS.focus=f;SFX.pop();el.classList.add('focus');
   const rs=roomsOf(f),kf=floorKeys(f),done=f<op,last=f===N-1,rw=rewardOf(f),ready=doorReady(f),cur=Math.min(op,N-1),nr=f===cur&&op<N&&!ready?nextRoom(f):-1;
   const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
-  const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="start(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
+  const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="castleFly(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
   const my=own.length?`<button class="fp-my" type="button" onclick="parentGate(()=>editOwn('${own[0].cid}'))">✏️ Moje slovíčka</button>`:`<button class="fp-my" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka</button>`;
   const sub=done?`${emo('✅')} Poschodie je hotové`:ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-kf} ${rs.length-kf===1?'kľúčik':'kľúčiky'} · ${emo(rw.e)} ${rw.n}`;
   let u=el.querySelector('.focusui');if(u)u.remove();u=document.createElement('div');u.className='focusui';
@@ -920,7 +949,9 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
    <div class="fp-t"><small>${f+1}. poschodie · ${kf} / ${rs.length} ${emo('🗝️')}</small><b>${escH(FL[f].n)}</b><span>${sub}</span></div>
    <div class="fp-b">${ready?`<button class="play" type="button" onclick="openDoor(${f})">Otvoriť ${emo('🗝️')}</button>`:''}${my}</div></div>`;
   el.appendChild(u)}
-function castleUnfocus(){if(CAS.focus<0)return;CAS.focus=-1;const el=document.getElementById('hero3d');if(!el)return;el.classList.remove('focus');
+function castleFly(i){if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.pop();
+  const u=document.querySelector('.focusui');if(u)u.classList.add('out')}
+function castleUnfocus(){if(CAS.focus<0||CAS.fly)return;CAS.focus=-1;const el=document.getElementById('hero3d');if(!el)return;el.classList.remove('focus');
   const u=el.querySelector('.focusui');if(u){u.classList.add('out');setTimeout(()=>u.remove(),200)}}
 function wearItem(id){S.wear=S.wear===id?'':id;save();SFX.pop();home();const it=ITEMS.find(x=>x.id===S.wear);if(it)toast(childName()+' má na sebe: '+it.n)}
 // the door ceremony: key turns, door opens, reward appears; then the next floor is unlocked
@@ -2523,7 +2554,7 @@ function nelkaHello(){if(nelkaSaid)return;const go=()=>{if(nelkaSaid)return;nelk
 function startTap(fn,title){
   const d=document.createElement('div');d.id='starttap';
   d.innerHTML=`<div class="st3d${G3?'':' no3d'}" id="st3d"><div class="fb"><div class="stimg"><img class="c" src="img/dvere.webp" alt=""><img class="o" src="img/dvere-otvorene.webp" alt=""></div></div></div>
-<p class="st-t">${escH(title||APP_NAME)}</p><span class="st-hand" aria-hidden="true">${emo('👆')}</span><button class="st-btn" type="button" aria-label="Vstúp do zámku"></button><div class="st-flash"></div>`;
+<span class="st-hand" aria-hidden="true">${emo('👆')}</span><button class="st-btn" type="button" aria-label="Vstúp do zámku"></button><div class="st-flash"></div>`;
   document.body.appendChild(d);const st=G3?stage(d.querySelector('#st3d'),buildDoors):null;
   let gone=false;
   // only a tap on the door opens it; a tap beside it makes the hand and Nelka's hint jump
