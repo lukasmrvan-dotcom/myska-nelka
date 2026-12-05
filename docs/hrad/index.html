@@ -261,6 +261,13 @@ label.btn{cursor:pointer}
 .wrow.bad .in{border-color:var(--bad)}
 .chk{position:fixed;inset:0;z-index:40;background:rgba(28,20,66,.55);display:grid;place-items:center;padding:20px}
 .chk>div{background:var(--card);border-radius:22px;padding:22px 24px;text-align:center;max-width:300px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:800;font-size:18px}
+.chk.gform{z-index:9999}
+.gform .gf{background:var(--card);border-radius:22px;padding:22px 20px;width:min(340px,100%);text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+.gform .gf>b{font-size:19px;text-align:center}.gform .gf>small{text-align:center;margin:0}
+.gform label{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:14px;color:var(--ink)}
+.gform input{font:inherit;font-size:17px;font-weight:700;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.gform .gerr{color:var(--bad);font-weight:800;font-size:14px;min-height:0;margin:0;text-align:center}.gform .gerr:empty{display:none}
+.gform .btn{margin:4px 0 0}.gform .gcancel{background:none;color:var(--mut);box-shadow:none;border:0}
 .chk small{display:block;color:var(--mut);font-weight:700;font-size:14px;margin-top:6px}
 .chk .sp{width:46px;height:46px;margin:0 auto 12px;border:5px solid var(--line);border-top-color:#6b4bd8;border-radius:50%;animation:chkspin .9s linear infinite}
 @keyframes chkspin{to{transform:rotate(360deg)}}
@@ -1424,7 +1431,7 @@ function gate(){
     <button class="btn" onclick="gateCheck(true)">Skontrolovať znova</button>`;
   }else{
     body=`<div class="big">🏰</div><h1>Ahoj! 👋</h1><p>Na spustenie Tajomného zámku potrebuješ povolenie od autora aplikácie. Stačí ťuknúť na tlačidlo.</p>
-    <button class="btn ok" id="greq" onclick="gateRequest()">Požiadať o povolenie</button>
+    <button class="btn ok" id="greq" onclick="gateForm()">Požiadať o povolenie</button>
     <button class="btn ok" style="margin-top:18px" onclick="restoreScreen()">🔑 Už mám účet (nový telefón)</button>`;
   }
   app.innerHTML=`<div class="res">${body}<p class="note" id="gmsg"></p></div>`;
@@ -1437,8 +1444,19 @@ async function deviceLabel(){let m='';
   if(!m||m==='Android'||/^Android\s*$/.test(m)){const u=navigator.userAgent,a=u.match(/Android[^;)]*;\s*([^;)]+?)(?: Build|\))/);
     m=a&&a[1]&&a[1]!=='K'?'Android '+a[1]:/iPhone|iPad/.test(u)?(u.match(/iPhone|iPad/)[0]):/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'neznáme zariadenie'}
   return ('Zámok · '+m).slice(0,60)}
+// owner (2026-12-05): before the request a window asks for the first name and surname; they go to the owner's e-mail
+function gateForm(){const d=document.createElement('div');d.className='chk gform';
+  d.innerHTML=`<form class="gf" onsubmit="event.preventDefault();gateSend(this)"><b>Kto žiada o povolenie?</b><small>Meno a priezvisko príde autorovi aplikácie v žiadosti.</small>
+    <label>Meno<input name="m" autocomplete="given-name" maxlength="25" required></label>
+    <label>Priezvisko<input name="p" autocomplete="family-name" maxlength="25" required></label>
+    <p class="gerr" id="gerr"></p>
+    <button class="btn ok" type="submit">Odoslať žiadosť</button><button class="btn gcancel" type="button" onclick="this.closest('.chk').remove()">Zrušiť</button></form>`;
+  document.body.appendChild(d);setTimeout(()=>d.querySelector('input').focus(),50)}
+function gateSend(f){const m=cleanTxt(f.m.value).trim(),p=cleanTxt(f.p.value).trim();
+  if(m.length<2||p.length<2){$('#gerr').textContent='Vyplň meno aj priezvisko.';return}
+  S.who=m+' '+p;f.closest('.chk').remove();gateRequest()}
 async function gateRequest(){
-  $('#greq').disabled=true;const name=await deviceLabel();$('#gmsg').textContent='Posielam žiadosť…';
+  $('#greq').disabled=true;const dev=(await deviceLabel()).replace(/^Zámok · /,''),name=(S.who?(S.who+' · '+dev):'Zámok · '+dev).slice(0,60);$('#gmsg').textContent='Posielam žiadosť…';
   try{const st=await authApi('request','&name='+encodeURIComponent(name));if(st===null)throw 0;S.name=name;S.auth=st||'pending';save()}
   catch(e){gateMsg='Žiadosť sa nepodarilo odoslať. Skontroluj pripojenie na internet a skús znova. ('+authErr+')'}
   if(S.auth==='ok')return unlocked();gate();
