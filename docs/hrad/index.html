@@ -117,6 +117,7 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 .hero.focus .lbls,.hero.focus .glass,.hero.focus .hwear,.hero.focus .flnav{opacity:0;pointer-events:none;transition:opacity .25s}
 .focusui{position:absolute;inset:0;z-index:3;pointer-events:none;animation:fsBg .3s}.focusui.out{opacity:0;transition:opacity .2s}
 .wcap{position:absolute;left:0;top:0;pointer-events:auto;max-width:31%;padding:5px 10px;border-radius:14px;border:1px solid #ffffff60;background:#1c1442e6;color:#fff;font:inherit;font-weight:800;font-size:13px;line-height:1.15;text-align:center;cursor:pointer;box-shadow:0 4px 12px #0007;will-change:transform}
+.wcap .wst{display:block;font-size:15px;line-height:1;margin-top:3px;letter-spacing:1px}.wcap .wst i{font-style:normal;color:#ffffff45}.wcap .wst i.on{color:#ffd23f;text-shadow:0 0 6px #ffb80099}.wcap.nx .wst i{color:#3b250055}.wcap.nx .wst i.on{color:#b06a00}
 .wcap img{width:15px;height:15px;vertical-align:-2px}.wcap.nx{background:linear-gradient(180deg,#ffe27a,#f6b62e);color:#3b2500;border-color:#fff3b0;animation:wcGlow 1.2s ease-in-out infinite}
 @keyframes wcGlow{50%{box-shadow:0 0 0 4px #ffe27a88,0 4px 16px #f6b62e}}
 .fpanel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:540px;margin:0 auto;pointer-events:auto;border-radius:22px;padding:12px 12px 12px 14px;background:linear-gradient(135deg,#ffffff33,#ffffff14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #ffffff50;color:#fff;animation:fsUp .3s ease-out}
@@ -184,7 +185,7 @@ input.in{width:100%;font:inherit;font-size:24px;text-align:center;padding:12px;b
 .mic.on{animation:micp 1s ease-in-out infinite;background:radial-gradient(circle at 35% 30%,#ffb0b0,#ff3b3b 70%)}
 @keyframes micp{50%{box-shadow:0 6px 0 #a8282d,0 0 0 16px #e5484d33}}
 .saymsg{text-align:center;font-weight:800;color:var(--mut);min-height:24px;margin:4px 0}
-.skipb{display:block;margin:6px auto 0;background:none;border:0;color:var(--mut);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.skipb{display:block;margin:10px auto 0;padding:9px 20px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}.skipb[hidden]{display:none}
 .walker{animation:walkin 2.1s cubic-bezier(.25,.6,.35,1) forwards}
 @keyframes walkin{from{transform:translateX(-300px)}to{transform:translateX(0)}}
 .bob{animation:bob .3s ease-in-out 7 alternate,hop .6s 2.2s ease-out}
@@ -1039,7 +1040,7 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
   if(CAS.focus===f)return;CAS.focus=f;CAS.fAt=Date.now();SFX.magic();el.classList.add('focus');
   const rs=roomsOf(f),kf=floorKeys(f),done=f<op,last=f===N-1,rw=rewardOf(f),ready=doorReady(f),cur=Math.min(op,N-1),nr=f===cur&&op<N&&!ready?nextRoom(f):-1;
   const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
-  const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="castleFly(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
+  const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="castleFly(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}<span class="wst">${[0,1,2].map(j=>`<i class="${j<((S.stars||{})[lk(i)]|0)?'on':''}">★</i>`).join('')}</span></button>`}).join('');
   const my='';const _unused=own.length?`<button class="fp-my" type="button" onclick="editOwn('${own[0].cid}')">✏️ Moje slovíčka</button>`:`<button class="fp-my" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka</button>`;
   const sub=done?`${emo('✅')} Poschodie je hotové`:ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-kf} ${rs.length-kf===1?'kľúčik':'kľúčiky'} · ${emo(rw.e)} ${rw.n}`;
   let u=el.querySelector('.focusui');if(u)u.remove();u=document.createElement('div');u.className='focusui';
@@ -1252,7 +1253,7 @@ function show(){
   if(q.k==='say'){body=`<div class="q">Zopakuj nahlas po anglicky</div><div class="big" style="font-size:56px;margin:0">${wPic(w,'pic sm')}</div>
     <div class="word">${escH(w[0])}</div><button class="spk sm" style="margin:0 auto" onclick="speak('${w[0].replace(/'/g,"\\'")}')">🔊</button>
     <button class="mic" id="mic" onclick="sayListen()" aria-label="Povedz slovo">🎤</button><div class="saymsg" id="saymsg">Ťukni na mikrofón a povedz slovo</div>
-    <button class="skipb" id="sayskip" onclick="sayDone(false)">Teraz nemôžem hovoriť</button>`;ans=w[0];L.sayTry=0;setTimeout(()=>speak(w[0]),350)}
+    <button class="skipb" id="sayskip" hidden onclick="sayDone(false,'Nevadí, ideme ďalej. 💪')">Preskočiť ▶</button>`;ans=w[0];L.sayTry=0;setTimeout(()=>speak(w[0]),350)}
   if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${wPic(w,'pic')}</div><div class="word" style="font-size:22px">${w[1]}</div>${typeBox(w[0])}`;ans=w[0]}
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
@@ -1307,14 +1308,15 @@ function sayListen(){if(!L||L.locked||!SRC)return;const q=L.q[0];if(!q||q.k!=='s
   r.onresult=e=>{if(done)return;got=true;for(const res of e.results)for(const x of res)heard.push(x.transcript);
     if(sayMatch(q.w[0],heard)){done=true;try{r.abort()}catch(x){}return sayDone(true)}
     if(![...e.results].some(x=>x.isFinal))return;done=true;const alts=[e.results[e.results.length-1][0].transcript];
-    L.sayTry=(L.sayTry|0)+1;SFX.tick(1);
-    if(L.sayTry>=3)return sayDone(false,'Dobrý pokus! Ideme ďalej. 💪');
-    sayMsg(`Počul som „${alts[0]||'…'}“. Skús ešte raz 🙂`);setTimeout(()=>speak(q.w[0]),300)};
+    SFX.tick(1);sayFail(`Počul som „${alts[0]||'…'}“. Skús ešte raz 🙂`);setTimeout(()=>speak(q.w[0]),300)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.noMic=1;save();sayMsg('Mikrofón nie je povolený. Pokračujeme bez hovorenia.');setTimeout(()=>sayDone(false,'Hovorenie je vypnuté (mikrofón nie je povolený).'),1200)}
-    else if(e.error==='no-speech')sayMsg('Nepočul som ťa. Ťukni a povedz to nahlas 🙂');
-    else if(e.error!=='aborted')sayMsg('Niečo sa nepodarilo. Skús ešte raz.')};
+    else if(e.error==='no-speech')sayFail('Nepočul som ťa. Ťukni a povedz to nahlas 🙂');
+    else if(e.error!=='aborted')sayFail('Niečo sa nepodarilo. Skús ešte raz.')};
   r.onend=()=>{const m=$('#mic');if(m)m.classList.remove('on');if(REC===r)REC=null;if(!got&&$('#saymsg')&&/Počúvam/.test($('#saymsg').textContent))sayMsg('Ťukni na mikrofón a povedz slovo')};
-  try{r.start()}catch(e){sayMsg('Mikrofón sa nepodarilo zapnúť.')}}
+  try{r.start()}catch(e){sayFail('Mikrofón sa nepodarilo zapnúť.')}}
+// owner: "skip" shows only after the 3rd try that did not work; the child can still try again
+function sayFail(msg){L.sayTry=(L.sayTry|0)+1;const sk=$('#sayskip');
+  if(L.sayTry>=3&&sk){sk.hidden=false;sayMsg('Nevadí! Skús ešte raz, alebo ťukni na Preskočiť.')}else sayMsg(msg)}
 // done: right = like a right answer; skipped = goes on without losing a clover
 function sayDone(ok,note){if(!L||L.locked)return;if(REC){try{REC.abort()}catch(e){}REC=null}
   const sk=$('#sayskip');if(sk)sk.remove();const m=$('#mic');if(m){m.classList.remove('on');m.disabled=true}
