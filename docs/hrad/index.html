@@ -38,6 +38,9 @@ h1{font-size:21px;margin:0;white-space:nowrap}.pill{white-space:nowrap;backgroun
 .x{background:none;border:0;font-size:24px;color:var(--mut);cursor:pointer}
 .q{font-size:22px;font-weight:800;margin:22px 0 10px;text-align:center}
 /* owner: in "Napíš anglicky" the first and last letters are given */
+.swatch{display:inline-block;width:132px;height:132px;border-radius:50%;background:var(--c);border:5px solid #fff;box-shadow:0 0 0 3px #00000059,0 10px 22px #0007;vertical-align:middle;animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+.swatch.sm{width:84px;height:84px}
+@media(max-height:780px){.swatch{width:100px;height:100px}.swatch.sm{width:64px;height:64px}}
 .tbox{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto 0;max-width:100%}
 .tbox .tp{font-size:30px;font-weight:900;color:var(--ink);min-width:22px;text-align:center}
 .tbox .in{flex:0 1 auto;margin:0;text-align:center;font-size:26px;letter-spacing:.08em;padding:10px 8px}
@@ -1235,16 +1238,16 @@ function show(){
   const q=L.q[0],t=LS()[L.i],w=q.w,pool=t.w.filter(x=>x!==w);
   const pick=f=>sh([w[f]].concat(sh(pool).slice(0,3).map(x=>x[f]))).filter((v,k,a)=>a.indexOf(v)===k);
   let body='',ans,opts=null;
-  if(q.k==='pic'){body=`<div class="q">Čo je na obrázku?</div><div class="big">${emo(w[2]||'','pic')}</div>`;opts=pick(0);ans=w[0]}
+  if(q.k==='pic'){body=`<div class="q">Čo je na obrázku?</div><div class="big">${wPic(w,'pic')}</div>`;opts=pick(0);ans=w[0]}
   if(q.k==='en2sk'){body=`<div class="q">Ako sa povie po slovensky?</div><div class="word">${w[0]}</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(1);ans=w[1]}
-  if(q.k==='sk2en'){body=`<div class="q">Ako sa povie po anglicky?</div><div class="word">${w[1]}</div><div class="big" style="font-size:56px">${emo(w[2]||'','pic sm')}</div>`;opts=pick(0);ans=w[0]}
+  if(q.k==='sk2en'){body=`<div class="q">Ako sa povie po anglicky?</div><div class="word">${w[1]}</div><div class="big" style="font-size:56px">${wPic(w,'pic sm')}</div>`;opts=pick(0);ans=w[0]}
   if(q.k==='listen'){body=`<div class="q">Počúvaj a vyber slovo</div><button class="spk" onclick="speak('${w[0]}')">🔊</button>`;opts=pick(0);ans=w[0];setTimeout(()=>speak(w[0]),300)}
   if(q.k==='say'&&!sayOn())q.k='listen';
-  if(q.k==='say'){body=`<div class="q">Zopakuj nahlas po anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic sm')}</div>
+  if(q.k==='say'){body=`<div class="q">Zopakuj nahlas po anglicky</div><div class="big" style="font-size:56px;margin:0">${wPic(w,'pic sm')}</div>
     <div class="word">${escH(w[0])}</div><button class="spk sm" style="margin:0 auto" onclick="speak('${w[0].replace(/'/g,"\\'")}')">🔊</button>
     <button class="mic" id="mic" onclick="sayListen()" aria-label="Povedz slovo">🎤</button><div class="saymsg" id="saymsg">Ťukni na mikrofón a povedz slovo</div>
     <button class="skipb" id="sayskip" onclick="sayDone(false)">Teraz nemôžem hovoriť</button>`;ans=w[0];L.sayTry=0;setTimeout(()=>speak(w[0]),350)}
-  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic')}</div><div class="word" style="font-size:22px">${w[1]}</div>${typeBox(w[0])}`;ans=w[0]}
+  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${wPic(w,'pic')}</div><div class="word" style="font-size:22px">${w[1]}</div>${typeBox(w[0])}`;ans=w[0]}
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
@@ -1314,13 +1317,18 @@ function sayDone(ok,note){if(!L||L.locked)return;if(REC){try{REC.abort()}catch(e
 function choose(b){if(L.locked)return;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');L.sel=b.textContent;$('#go').disabled=false}
 
 // owner: the first and the last letter are written already, the child types only the middle
+// owner: colours must be clear - a flat swatch of the exact colour instead of a shaded 3D ball
+const COLHEX={red:'#e5262b',blue:'#1f6bff',green:'#21b04b',yellow:'#ffd400',orange:'#ff8a00',purple:'#8a3ff0',violet:'#8a3ff0',pink:'#ff5fb0',
+  brown:'#8a5226',black:'#111111',white:'#ffffff',grey:'#9a9a9a',gray:'#9a9a9a',gold:'#e6b422',silver:'#c0c4cc'};
+function wPic(w,cls){const c=COLHEX[String(w[0]||'').trim().toLowerCase()];
+  return c?`<span class="swatch ${cls||''}" style="--c:${c}" role="img" aria-label="${escH(w[1]||w[0])}"></span>`:emo(w[2]||'',cls)}
 function typeBox(word){const s=String(word),n=s.length,pre=n>=3?s[0]:'',suf=n>=4?s[n-1]:'',mid=s.slice(pre.length,n-suf.length);L.tpre=pre;L.tsuf=suf;
   return `<div class="tbox">${pre?`<span class="tp">${escH(pre)}</span>`:''}<input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${[...mid].map(c=>c===' '?' ':'_').join(' ')}" style="width:${Math.min(16,Math.max(4,mid.length*1.4+2))}ch">${suf?`<span class="tp">${escH(suf)}</span>`:''}</div>`}
 function check(){
   const go=$('#go');
   if(L.locked){L.locked=false;return next()}
   const q=L.q[0];let val=L.sel;
-  if(q.k==='type'){const raw=$('#ti').value.trim().toLowerCase(),nz0=x=>String(x).replace(/[’‘]/g,"'").trim().toLowerCase();val=!raw?'':nz0(raw)===nz0(L.ans)?raw:(L.tpre+raw+L.tsuf).toLowerCase()}
+  if(q.k==='type'){const raw=$('#ti').value.trim().toLowerCase(),nz0=x=>String(x).replace(/[’‘]/g,"'").trim().toLowerCase();const a=nz0(L.ans),p=L.tpre.toLowerCase(),q=L.tsuf.toLowerCase();val=!raw?'':[raw,p+raw+q,p+raw,raw+q].find(x=>nz0(x)===a)||(p+raw+q)}
   if(q.k==='say')val=L.ans;
   if(!val)return;
   const nz=x=>String(x).replace(/[’‘]/g,"'").trim().toLowerCase(),ok=nz(val)===nz(L.ans);
