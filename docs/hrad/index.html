@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Tajomný zámok</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a1d63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tajomný zámok">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
 <!-- Začarovaný hrad: new app built from a copy of ../index.html (v29). Runs in the browser at /myska-nelka/hrad/;
      it keeps its own data (key nelka-hrad), so it never touches the installed app. -->
 <style>
@@ -30,6 +37,11 @@ h1{font-size:21px;margin:0;white-space:nowrap}.pill{white-space:nowrap;backgroun
 .bar{flex:1;height:14px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
 .x{background:none;border:0;font-size:24px;color:var(--mut);cursor:pointer}
 .q{font-size:22px;font-weight:800;margin:22px 0 10px;text-align:center}
+/* owner: in "Napíš anglicky" the first and last letters are given */
+.tbox{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto 0;max-width:100%}
+.tbox .tp{font-size:30px;font-weight:900;color:var(--ink);min-width:22px;text-align:center}
+.tbox .in{flex:0 1 auto;margin:0;text-align:center;font-size:26px;letter-spacing:.08em;padding:10px 8px}
+.chips.flch{flex-wrap:wrap}
 /* owner: in Chrome the address bar and the bottom bar take room - the lesson fits the screen and the green button
    with the answer stays stuck at the bottom */
 .lfoot{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:4px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 22%)}
@@ -779,8 +791,7 @@ function floorSheet(f){const FL=FLOORS_(),op=opened();
   if(f>op){SFX.bad();toast(`🔒 Najprv otvor dvere na poschodí ${f}. ${FL[f-1]?FL[f-1].n:''}`);return}
   SFX.pop();const rs=roomsOf(f),kf=floorKeys(f),d=document.createElement('div');d.className='fsheet';
   const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
-  const my=own.length?own.map(t=>`<button class="btn myw" type="button" onclick="parentGate(()=>editOwn('${t.cid}'))">✏️ Upraviť moje slovíčka · ${escH(t.n)}</button>`).join('')
-    :`<button class="btn ok myw" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka na toto poschodie</button><p class="note myn">Odfoť slovíčka zo školy a jedna z troch izieb bude s nimi.</p>`;
+  const my='';
   d.innerHTML=`<div class="fs-in" role="dialog" aria-modal="true" aria-label="${escH(FL[f].n)}"><div class="fs-h"><span class="n">${emo(FL[f].i)}</span><span class="t"><b>${f+1}. ${escH(FL[f].n)}</b><small>${kf} / ${rs.length} ${emo('🗝️')} kľúčiky</small></span><button class="x" type="button" aria-label="Zavrieť">✕</button></div>${floorBody(f)}${my}</div>`;
   const close=()=>{d.classList.add('out');setTimeout(()=>d.remove(),220)};
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.fs-h .x'))close()});
@@ -807,9 +818,9 @@ function castleHtml(){
 function photoFloor(){const N=nFloors(),op=opened();for(let f=Math.min(op,N-1);f<N;f++)if(!roomsOf(f).some(i=>LS()[i].cid))return f;return Math.min(op,N-1)}
 function photoFor(f){S.phFloor=f;save();photoStart()}
 function photoChip(){
-  if(S.phReady)return `<button type="button" class="ph rdy" onclick="parentGate(photoOpen)">${emo('📚')} Hotovo · otvor</button>`;
+  if(S.phReady)return `<button type="button" class="ph rdy" onclick="photoOpen()">${emo('📚')} Hotovo · otvor</button>`;
   if(S.phJob)return `<button type="button" class="ph busy" onclick="toast('✨ Iskrík čaruje tvoje slovíčka…')">${emo('✨')} Čaruje sa…</button>`;
-  return `<button type="button" class="ph" onclick="parentGate(()=>photoFor(${photoFloor()}))">${emo('📷')} Moje slovíčka</button>`}
+  return `<button type="button" class="ph" onclick="photoFor(${photoFloor()})">${emo('📷')} Moje slovíčka</button>`}
 function wardrobeSheet(){const have=myItems(),d=document.createElement('div');d.className='fsheet';
   d.innerHTML=`<div class="fs-in" role="dialog" aria-modal="true" aria-label="Šatník"><div class="fs-h"><span class="n">${emo('🎩')}</span><span class="t"><b>Šatník</b><small>čo si oblečieš</small></span><button class="x" type="button" aria-label="Zavrieť">✕</button></div>
    <div class="wardrobe2">${have.map(it=>`<button class="${S.wear===it.id?'on':''}" title="${it.n}" onclick="wearItem('${it.id}')">${emo(it.e)}</button>`).join('')}</div></div>`;
@@ -1020,7 +1031,7 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
   const rs=roomsOf(f),kf=floorKeys(f),done=f<op,last=f===N-1,rw=rewardOf(f),ready=doorReady(f),cur=Math.min(op,N-1),nr=f===cur&&op<N&&!ready?nextRoom(f):-1;
   const own=rs.map(i=>LS()[i]).filter(t=>t.cid);
   const caps=rs.map((i,k)=>{const t=LS()[i];return `<button class="wcap${i===nr?' nx':''}" id="wc${k}" type="button" onclick="castleFly(${i})">${escH(t.n)}${t.cid?' '+emo('📷'):''}</button>`}).join('');
-  const my=own.length?`<button class="fp-my" type="button" onclick="parentGate(()=>editOwn('${own[0].cid}'))">✏️ Moje slovíčka</button>`:`<button class="fp-my" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka</button>`;
+  const my='';const _unused=own.length?`<button class="fp-my" type="button" onclick="editOwn('${own[0].cid}')">✏️ Moje slovíčka</button>`:`<button class="fp-my" type="button" onclick="parentGate(()=>photoFor(${f}))">${emo('📷')} Moje slovíčka</button>`;
   const sub=done?`${emo('✅')} Poschodie je hotové`:ready?'Máš všetky kľúčiky!':`Nájdi ešte ${rs.length-kf} ${rs.length-kf===1?'kľúčik':'kľúčiky'} · ${emo(rw.e)} ${rw.n}`;
   let u=el.querySelector('.focusui');if(u)u.remove();u=document.createElement('div');u.className='focusui';
   u.innerHTML=`${caps}<div class="fpanel"><button class="fp-x" type="button" onclick="castleUnfocus()" aria-label="Späť na celý zámok">✕</button>
@@ -1028,7 +1039,7 @@ function castleFocus(f){const FL=FLOORS_(),op=opened(),N=FL.length;if(f==null||f
    <div class="fp-b">${ready?`<button class="play" type="button" onclick="openDoor(${f})">Otvoriť ${emo('🗝️')}</button>`:''}${my}</div></div>`;
   el.appendChild(u)}
 // owner: on the castle screen Nelka says "<meno>, vyber si poschodie a lekciu!" (once per visit of the app)
-function castleHint(){if(window.hintSaid)return;window.hintSaid=1;const txt=`${childName()}, vyber si poschodie a lekciu!`;
+function castleHint(){if(window.hintSaid===childName())return;window.hintSaid=childName();const txt=`${childName()}, vyber si poschodie a lekciu!`;
   setTimeout(()=>{const el=document.getElementById('hero3d');if(!el)return;    const go=()=>{speakSk(childName()+'!',{pitch:1.85,rate:1.02,cs:1});speakSk('Vyber si poschodie a lekciu!',{pitch:1.85,rate:1.02,queue:true})};if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)document.addEventListener('pointerdown',go,{once:true,capture:true});else go()},1400)}
 function castleFly(i){if(ST&&ST.castle&&(CAS.focus<0||floorOf(i)!==CAS.focus||Date.now()-(CAS.fAt||0)<450))return castleFocus(floorOf(i));
   if(!(ST&&ST.castle&&CAS.focus>=0)||RM())return start(i);if(CAS.fly)return;CAS.fly={room:i};SFX.whoosh();
@@ -1160,6 +1171,7 @@ function settings(){
   <div class="seg"><button class="opt${S.say!==false?' sel':''}" onclick="S.noMic=0;setOpt('say',true)">🎤 Zapnuté</button><button class="opt${S.say===false?' sel':''}" onclick="setOpt('say',false)">🔇 Vypnuté</button></div>`:''}
   <div class="q" style="text-align:left;font-size:19px">Zvukové efekty</div>
   <div class="seg">${seg('sfx',true,'🔔 Zapnuté')}${seg('sfx',false,'🔕 Vypnuté')}</div>
+  ${installBox()}
   <div class="q" style="text-align:left;font-size:19px">Tajomná hudba</div>
   <div class="seg"><button class="opt${S.music!==false?' sel':''}" onclick="setOpt('music',true)">🎵 Zapnutá</button><button class="opt${S.music===false?' sel':''}" onclick="setOpt('music',false)">🔇 Vypnutá</button></div>
   <div class="q" style="text-align:left;font-size:19px">Úvodná animácia</div>
@@ -1193,6 +1205,13 @@ function voicePicker(){
   ${vs.length?'':'<p class="note">V telefóne sa nenašli žiadne anglické hlasy. Nainštaluj ich v Nastaveniach telefónu → Prevod textu na reč.</p>'}`;
 }
 function pickVoice(name){S.vsel=Object.assign({},S.vsel,{[vKey()]:name});save();syncVoice();voicePicker();setTimeout(()=>speak(petHi()),150)}
+// owner: the castle as an app on the phone's home screen (Chrome: "Inštalovať aplikáciu"); it always opens the newest version
+let INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e});
+const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};
+function installBox(){if(isApp())return '';
+  return `<div class="q" style="text-align:left;font-size:19px">Aplikácia na plochu</div>
+  ${INSTALL?`<button class="btn ok" onclick="installApp()">📲 Pridať Tajomný zámok na plochu</button>`:`<p class="note" style="text-align:left;margin:4px 0 0">V Chrome ťukni na ⋮ vpravo hore a vyber „Inštalovať aplikáciu“ alebo „Pridať na plochu“.</p>`}`}
+async function installApp(){if(!INSTALL)return;try{INSTALL.prompt();await INSTALL.userChoice}catch(e){}INSTALL=null;settings()}
 function setOpt(k,v){S[k]=v;save();settings();if(k==='music'||k==='sfx')music(null);if(k==='sfx'&&v)SFX.ok();if(k==='voice')speak(v==='mouse'?petHi():'Hello!')}
 
 // owner: the door with Nelka comes when the child picks a lesson; a tap on the door opens it and the lesson begins
@@ -1225,7 +1244,7 @@ function show(){
     <div class="word">${escH(w[0])}</div><button class="spk sm" style="margin:0 auto" onclick="speak('${w[0].replace(/'/g,"\\'")}')">🔊</button>
     <button class="mic" id="mic" onclick="sayListen()" aria-label="Povedz slovo">🎤</button><div class="saymsg" id="saymsg">Ťukni na mikrofón a povedz slovo</div>
     <button class="skipb" id="sayskip" onclick="sayDone(false)">Teraz nemôžem hovoriť</button>`;ans=w[0];L.sayTry=0;setTimeout(()=>speak(w[0]),350)}
-  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic')}</div><div class="word" style="font-size:22px">${w[1]}</div><input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">`;ans=w[0]}
+  if(q.k==='type'){body=`<div class="q">Napíš anglicky</div><div class="big" style="font-size:56px;margin:0">${emo(w[2]||'','pic')}</div><div class="word" style="font-size:22px">${w[1]}</div>${typeBox(w[0])}`;ans=w[0]}
   L.ans=ans;L.sel=null;
   app.innerHTML=`<div class="top"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${L.done/L.total*100}%"></i></div><span class="pill" title="lístky">🍀 ${L.hearts}</span></div>${body}
   ${opts?`<div class="opts">${opts.map(o=>`<button class="opt" onclick="choose(this)">${o}</button>`).join('')}</div>`:''}
@@ -1294,11 +1313,14 @@ function sayDone(ok,note){if(!L||L.locked)return;if(REC){try{REC.abort()}catch(e
 
 function choose(b){if(L.locked)return;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');L.sel=b.textContent;$('#go').disabled=false}
 
+// owner: the first and the last letter are written already, the child types only the middle
+function typeBox(word){const s=String(word),n=s.length,pre=n>=3?s[0]:'',suf=n>=4?s[n-1]:'',mid=s.slice(pre.length,n-suf.length);L.tpre=pre;L.tsuf=suf;
+  return `<div class="tbox">${pre?`<span class="tp">${escH(pre)}</span>`:''}<input class="in" id="ti" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${[...mid].map(c=>c===' '?' ':'_').join(' ')}" style="width:${Math.min(16,Math.max(4,mid.length*1.4+2))}ch">${suf?`<span class="tp">${escH(suf)}</span>`:''}</div>`}
 function check(){
   const go=$('#go');
   if(L.locked){L.locked=false;return next()}
   const q=L.q[0];let val=L.sel;
-  if(q.k==='type')val=$('#ti').value.trim().toLowerCase();
+  if(q.k==='type'){const raw=$('#ti').value.trim().toLowerCase(),nz0=x=>String(x).replace(/[’‘]/g,"'").trim().toLowerCase();val=!raw?'':nz0(raw)===nz0(L.ans)?raw:(L.tpre+raw+L.tsuf).toLowerCase()}
   if(q.k==='say')val=L.ans;
   if(!val)return;
   const nz=x=>String(x).replace(/[’‘]/g,"'").trim().toLowerCase(),ok=nz(val)===nz(L.ans);
@@ -1559,7 +1581,7 @@ async function photoPoll(){
 function photoReady(lesson){
   clearTimeout(PHPOLL);PHIMG=null;S.phJob=null;S.phReady=lesson;save();
   try{SFX.combo()}catch(e){}
-  notice('📚 Iskrík vyčaroval novú knihu!','Otvoriť','parentGate(photoOpen)');
+  notice('📚 Iskrík vyčaroval novú knihu!','Otvoriť','photoOpen()');
   if(!L&&!setOpen&&!petOpen&&!introOn)home();
 }
 function photoFail(msg){clearTimeout(PHPOLL);PHIMG=null;S.phJob=null;save();notice('😕 '+msg,'OK','');if(!L&&!setOpen&&!petOpen&&!introOn)home()}
@@ -1604,7 +1626,8 @@ function renderEditor(){
     ${w.bad?`<div class="gsug" id="wg${k}">${emo('⚠️')} ${w.bad.spell?`Slovo „${escH(w.bad.spell==='en'?w.en:w.sk)}“ nie je v slovníku, skontroluj pravopis.${w.bad.sk||w.bad.en?' Návrh:':''}`:w.bad.sk||w.bad.en?'Google prekladá inak. Oprav alebo použi:':'Google prekladá inak. Skontroluj preklad.'}${w.bad.sk&&nrm(w.bad.sk)!==nrm(w.sk)?`<button onclick="wUseG(${k},'sk')">🇸🇰 ${escH(w.bad.sk)}</button>`:''}${w.bad.en&&nrm(w.bad.en)!==nrm(w.en)?`<button onclick="wUseG(${k},'en')">🇬🇧 ${escH(w.bad.en)}</button>`:''}</div>`:''}`).join('');
   const pl=(v,ic,b,sm)=>`<button class="pl${PH.place===v?' on':''}" onclick="PH.place='${v}';renderEditor()"><span>${emo(ic)}</span><span><b>${b}</b><small>${sm}</small></span></button>`;
   const pf=Math.max(0,Math.min(nFloors()-1,S.phFloor!=null?S.phFloor|0:photoFloor())),pfn=FLOORS_()[pf];
-  const place=isNew?`<p class="note eh-fl">${emo('🏰')} Moje slovíčka budú izbou na poschodí <b>${pf+1}. ${pfn?escH(pfn.n):''}</b></p>
+  const fls=FLOORS_().slice(0,Math.min(nFloors(),opened()+1));
+  const place=isNew?`<div class="q eh">Na ktoré poschodie pridáme lekciu?</div><div class="chips flch">${fls.map((fl,f)=>`<button class="chip${f===pf?' on':''}" onclick="S.phFloor=${f};renderEditor()">${f+1}. ${escH(fl.n)}</button>`).join('')}</div>
     ${full?`<p class="note" style="color:var(--bad);margin:6px 0 0">Máš už ${OWN_MAX} kníh slovíčok: staršiu najprv zmaž.</p>`:''}`:'';
   const head=target?`<div class="eh-book">${emo(target.i||'📷')}<b>${escH(target.n)}</b></div>`:`<div class="eh-row"><div class="eh-ic">${emo(PH.icon)}</div>
     <input class="in" id="ptitle" value="${escH(PH.title)}" placeholder="Názov knihy" oninput="PH.title=this.value" maxlength="30"></div>
