@@ -1779,19 +1779,47 @@ async function authRecheck(){
     else if(st==='ok'&&!S.code){await authApi('account')}
     else if(st===''&&S.legacy){await authApi('request','&name='+encodeURIComponent('Pôvodné zariadenie'))}}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)authRecheck()});
+// ---- Sync between phones on the same account (owner, 2026-12-09: one phone showed stars, the other not). Until now the
+// app only uploaded its backup; now it also downloads the account's backup when it opens / comes back to the front
+// (cloudSync, at most every 20 s) and MERGES it: stars, keys, open floors per world = the best of both, own lessons =
+// both (lessons deleted on either phone stay deleted: S.delC), hearts/streak/tickets = the higher. Leaving the app
+// uploads at once (cloudFlush), so the other phone gets it.
+let lastSync=0;
+function worldsOf(o){const w={},cur=o.world||'castle';Object.entries(o.worlds||{}).forEach(([k,v])=>{w[k]=v||{}});w[cur]={stars:o.stars||{},open:o.open|0,route:o.route};return w}
+function cloudMerge(d){if(!d||typeof d!=='object')return false;const before=JSON.stringify(S);
+  const A=worldsOf(S),B=worldsOf(d),cur=S.world||'castle';
+  Object.keys(B).forEach(k=>{const a=A[k]||(A[k]={stars:{},open:0,route:null}),b=B[k];a.stars=Object.assign({},a.stars);
+    Object.entries(b.stars||{}).forEach(([q,v])=>{a.stars[q]=Math.max(a.stars[q]|0,v|0)});a.open=Math.max(a.open|0,b.open|0);
+    if(!Array.isArray(a.route)&&Array.isArray(b.route))a.route=b.route});
+  S.delC=[...new Set((S.delC||[]).concat(d.delC||[]))];
+  const mine=new Map((S.custom||[]).map(c=>[c.id,c]));(d.custom||[]).forEach(c=>{if(c&&c.id&&!mine.has(c.id))mine.set(c.id,c)});
+  S.custom=[...mine.values()].filter(c=>!S.delC.includes(c.id));
+  Object.keys(A).forEach(k=>{S.delC.forEach(id=>{delete A[k].stars['c'+id]})});
+  const ac=A[cur];S.stars=ac.stars;S.open=ac.open;if(Array.isArray(ac.route))S.route=ac.route;
+  S.worlds=S.worlds||{};Object.keys(A).forEach(k=>{if(k!==cur)S.worlds[k]=A[k]});
+  ['xp','streak','tix'].forEach(k=>{if((d[k]|0)>(S[k]|0))S[k]=d[k]});if(String(d.last||'')>String(S.last||'')){S.last=d.last;S.streak=d.streak|0}
+  if(d.forest)S.forest=1;S.items=[...new Set((S.items||[]).concat(d.items||[]))];
+  ensureRoute();return JSON.stringify(S)!==before}
+async function cloudSync(force){if(!AUTH_API||!S.code||S.auth!=='ok'||(!force&&Date.now()-lastSync<2e4))return;lastSync=Date.now();
+  try{await authApi('restore','&code='+encodeURIComponent(S.code));const j=lastAuth;if(!j||j.status==='badcode'||!j.data)return;
+    let d={};try{d=JSON.parse(j.data)}catch(e){return}
+    if(cloudMerge(d)){save();if(!L&&!setOpen&&document.getElementById('hero3d')&&!document.querySelector('#fin,#ceremony,#intro,#starttap,.fsheet')){stageStop();home()}}
+    else if(JSON.stringify(Object.fromEntries(CLOUD_KEYS.map(k=>[k,S[k]])))!==j.data)scheduleCloud()}catch(e){}}
+function cloudFlush(){if(cloudTimer){clearTimeout(cloudTimer);cloudTimer=null;cloudSave(true)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){authRecheck();cloudSync()}else cloudFlush()});
+window.addEventListener('pagehide',cloudFlush);
 
 // ---- Account: code to restore lessons + progress on a new phone; backup to the author's sheet ----
-const CLOUD_KEYS=['world','worlds','forest','libOnly','route','items','tix','open','wear','ownOpen','pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
+const CLOUD_KEYS=['delC','world','worlds','forest','libOnly','route','items','tix','open','wear','ownOpen','pet','petName','petOk','petG','xp','streak','last','stars','custom','acc','slow','sfx','intro','voice','vsel','name'];
 let cloudTimer=null;
 function scheduleCloud(){if(!AUTH_API||!S.code||S.auth!=='ok')return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,4000)}
-async function postApi(body,ms,ext){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
+async function postApi(body,ms,ext,keep){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);
   if(ext)ext.addEventListener('abort',()=>ctl.abort());
-  try{const r=await fetch(AUTH_API,{method:'POST',body:JSON.stringify(Object.assign({id:devId(),code:S.code},body)),signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}}
-async function cloudSave(){const d={};CLOUD_KEYS.forEach(k=>{if(S[k]!==undefined)d[k]=S[k]});const data=JSON.stringify(d);
+  try{const b=JSON.stringify(Object.assign({id:devId(),code:S.code},body)),r=await fetch(AUTH_API,{method:'POST',body:b,signal:ctl.signal,keepalive:!!keep&&b.length<60000});return await r.json()}finally{clearTimeout(t)}}
+async function cloudSave(keep){const d={};CLOUD_KEYS.forEach(k=>{if(S[k]!==undefined)d[k]=S[k]});const data=JSON.stringify(d);
   // too big for the sheet: keep the last good backup, warn in settings (and once now)
   if(data.length>BACKUP_MAX){if(!S.cloudFull){S.cloudFull=true;save();toast('⚠️ Záloha je plná. Zmaž alebo spoj niektoré vlastné lekcie.')}return}
-  try{const r=await postApi({action:'save',data},30000);if(r&&r.error==='too_big'&&!S.cloudFull){S.cloudFull=true;save()}if(r&&r.ok){S.cloudAt=Date.now();S.cloudFull=false;const j=JSON.stringify(S);try{if(NB)NB.save(j);else localStorage.setItem('nelka-hrad',j)}catch(e){}}}catch(e){}}
+  try{const r=await postApi({action:'save',data},30000,null,keep);if(r&&r.error==='too_big'&&!S.cloudFull){S.cloudFull=true;save()}if(r&&r.ok){S.cloudAt=Date.now();S.cloudFull=false;const j=JSON.stringify(S);try{if(NB)NB.save(j);else localStorage.setItem('nelka-hrad',j)}catch(e){}}}catch(e){}}
 function accountBox(){
   if(!AUTH_API)return '';
   if(!S.code){authApi('account').then(()=>{if(setOpen&&S.code&&!document.getElementById('acode'))settings()}).catch(()=>{})}
@@ -2111,7 +2139,7 @@ function ownSaveNow(){
 function editOwn(id){const c=(S.custom||[]).find(x=>x.id===id);if(!c)return;
   ownEditor({title:c.n,icon:c.i,words:c.w.map(w=>({en:w[0],sk:w[1],emoji:w[2]||''}))},id)}
 function ownDelete(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Naozaj zmazať? Klepni ešte raz';return}
-  S.custom=(S.custom||[]).filter(c=>c.id!==PH.id);delete S.stars['c'+PH.id];save();PH=null;home();toast('Lekcia je zmazaná')}
+  S.custom=(S.custom||[]).filter(c=>c.id!==PH.id);delete S.stars['c'+PH.id];S.delC=[...new Set((S.delC||[]).concat([PH.id]))];save();PH=null;home();toast('Lekcia je zmazaná')}
 // Devices that already had progress before permissions existed keep working (author's own phone)
 if(AUTH_API&&!S.auth&&(S.xp>0||Object.keys(S.stars||{}).length)){S.auth='ok';S.legacy=true;save()}
 // ---- Intro scene: Nelka the mouse walks in to learn English ----
@@ -3195,6 +3223,7 @@ let lastW=window.innerWidth;window.addEventListener('resize',()=>{clearTimeout(w
 let wasUpdated=false;try{wasUpdated=!!(NB&&NB.justUpdated&&NB.justUpdated())}catch(e){}
 home();
 authRecheck();
+setTimeout(()=>cloudSync(true),1500);
 photoResume();
 // The intro plays over the first screen when the app opens (not after a silent content update);
 // a child who has not chosen an animal yet sees the picker first, and the intro after choosing
