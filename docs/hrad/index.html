@@ -1534,7 +1534,9 @@ function start(i,go){
   if(!go&&LS()[i]){const f=floorOf(i),fl=f>=0?FLOORS_()[f]:null;return startTap(()=>start(i,true),(fl?fl.n+' · ':'')+LS()[i].n)}
   // owner (2026-12-09): lessons in the Tajomný les are harder - 12 questions, more English to write and choose,
   // only the first letter given when typing, no picture help for "po anglicky", stricter stars
-  const hard=FOR(),t=LS()[i],kinds=hard?['sk2en','type','listen','type','en2sk','sk2en','pic']:['pic','en2sk','listen','sk2en','type'],nk=kinds.length,QN=hard?12:10;
+  // owner (2026-12-09, later): castle lessons harder too - 12 questions, more English to write, stricter stars;
+  // the forest adds: only the first letter given, no picture help in "po anglicky"
+  const hard=FOR(),t=LS()[i],kinds=hard?['sk2en','type','listen','type','en2sk','sk2en','pic']:['pic','sk2en','listen','type','en2sk','sk2en','type'],nk=kinds.length,QN=12;
   let ws=sh(t.w);while(ws.length<QN)ws=ws.concat(sh(t.w));ws=ws.slice(0,QN);ws=ws.map((w,k)=>kinds[k%nk]==='pic'&&!w[2]?[w,'en2sk']:[w,kinds[k%nk]]);
   L={i,hard,hearts:3,done:0,total:QN,miss:0,combo:0,q:ws.map(x=>({w:x[0],k:x[1]})),sel:null};
   // owner: in every lesson 2-3 questions say a word aloud, spread out (never two in a row, not the first one)
@@ -1661,9 +1663,9 @@ function next(){if(L.hearts<=0)return end(false);show()}
 function finish(){end(true)}
 function end(win){
   const i=L.i;
-  if(win&&!L.cel){L.cel=1;return celebrate(L.miss===0?3:L.miss<=(L.hard?1:2)?2:1,()=>end(true))}
+  if(win&&!L.cel){L.cel=1;return celebrate(L.miss===0?3:L.miss<=1?2:1,()=>end(true))}
   if(win){
-    const st=L.miss===0?3:L.miss<=(L.hard?1:2)?2:1,prev=S.stars[lk(i)]||0,gain=10+L.done;
+    const st=L.miss===0?3:L.miss<=1?2:1,prev=S.stars[lk(i)]||0,gain=10+L.done;
     S.stars[lk(i)]=Math.max(prev,st);S.xp+=gain;const tixWas=S.tix|0,gWas=GAMES.filter(gameOpen).length;S.tix=Math.min(TIX_MAX,tixWas+1);
     let newDay=false;const d=today();if(S.last!==d){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.last===y?S.streak+1:1;S.last=d;newDay=true}
     save();
