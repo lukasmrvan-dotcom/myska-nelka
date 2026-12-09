@@ -1690,7 +1690,8 @@ function gate(){
   }else{
     body=`<div class="big">🏰</div><h1>Ahoj! 👋</h1><p>Na spustenie Tajomného zámku potrebuješ povolenie od autora aplikácie. Stačí ťuknúť na tlačidlo.</p>
     <button class="btn ok" id="greq" onclick="gateForm()">Požiadať o povolenie</button>
-    <button class="btn ok" style="margin-top:18px" onclick="restoreScreen()">🔑 Už mám účet (nový telefón)</button>`;
+    <button class="btn ok" style="margin-top:18px" onclick="restoreScreen()">🔑 Prihlásiť sa kódom účtu</button>
+    ${knownAccs().map(a=>`<button class="btn" style="margin-top:10px" onclick="restoreScreen('${escH(a.code)}');restoreDo()">👤 ${escH(a.name||'Účet')} · ${escH(a.code)}</button>`).join('')}`;
   }
   app.innerHTML=`<div class="res">${body}<p class="note" id="gmsg"></p></div>`;
   const gn=document.getElementById('gn');if(gn)gn.textContent=S.name;
@@ -1756,10 +1757,24 @@ function accountBox(){
   return `<div class="q" style="text-align:left;font-size:19px">👤 Môj účet</div>
   <div class="opt" style="cursor:default;text-align:left;font-size:15px;font-weight:600;line-height:1.6">
   ${S.code?`Kód účtu: <b id="acode" style="font-size:19px;letter-spacing:1px;user-select:text;-webkit-user-select:text">${escH(S.code)}</b><br>
-  <span style="color:var(--mut)">Zapíš si ho. Na novom telefóne ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj srdiečka.${at?'<br>Posledná záloha: '+at:''}</span>${S.cloudFull?'<br><b style="color:var(--bad)">⚠️ Záloha je plná – nové zmeny sa nezálohujú. Zmaž alebo spoj niektoré vlastné lekcie.</b>':''}`
+  <span style="color:var(--mut)">Zapíš si ho. Na inom telefóne alebo po odhlásení ho zadáš a vrátia sa ti tvoje lekcie, hviezdy aj srdiečka.${at?'<br>Posledná záloha: '+at:''}</span>${S.cloudFull?'<br><b style="color:var(--bad)">⚠️ Záloha je plná – nové zmeny sa nezálohujú. Zmaž alebo spoj niektoré vlastné lekcie.</b>':''}`
   :'<span style="color:var(--mut)">Kód účtu sa načítava… (potrebný je internet)</span>'}</div>
-  ${S.code?'<button class="btn" onclick="copyCode()">📋 Kopírovať kód</button>':''}
+  ${S.code?'<button class="btn" onclick="copyCode()">📋 Kopírovať kód</button><button class="btn bad" onclick="logoutAsk()">🚪 Odhlásiť sa z účtu</button>':''}
   ${deviceBox()}`}
+// ---- Log out (owner, 2026-12-09): back up everything, forget the account on this phone, back to the start screen,
+// where another account logs in with its code (or a new one asks for approval). Accounts used on this phone are
+// remembered (code + name, localStorage 'nelka-ucty') as quick buttons on the start screen.
+function knownAccs(){try{return JSON.parse(localStorage.getItem('nelka-ucty')||'[]').filter(a=>a&&a.code)}catch(e){return[]}}
+function rememberAcc(){if(!S.code)return;try{const a=knownAccs().filter(x=>x.code!==S.code);a.unshift({code:S.code,name:cleanTxt(S.who||childName()||'')});localStorage.setItem('nelka-ucty',JSON.stringify(a.slice(0,6)))}catch(e){}}
+function logoutAsk(){const d=document.createElement('div');d.className='chk gform';
+  d.innerHTML=`<div class="gf"><b>Odhlásiť sa z účtu?</b><small>Tvoje lekcie, hviezdy a srdiečka sa uložia. Späť sa prihlásiš kódom účtu:</small>
+   <div style="text-align:center;font-size:22px;font-weight:900;letter-spacing:1px;color:var(--gold,#f5c542)">${escH(S.code)}</div>
+   <p class="gerr" id="gerr"></p><button class="btn bad" id="lgo" type="button" onclick="logoutDo()">🚪 Odhlásiť sa</button><button class="btn gcancel" type="button" onclick="this.closest('.chk').remove()">Zrušiť</button></div>`;
+  document.body.appendChild(d)}
+async function logoutDo(force){const b=$('#lgo'),m=$('#gerr');if(b)b.disabled=true;if(m)m.textContent='Ukladám zálohu…';
+  const t0=Date.now();if(!force){await cloudSave();if(!(S.cloudAt>=t0)){if(m)m.innerHTML='Zálohu sa nepodarilo uložiť (skontroluj internet). Po odhlásení by sa stratil postup od poslednej zálohy.'+(S.cloudAt?'':'')+`<br><button class="btn" type="button" onclick="logoutDo()">Skúsiť znova</button><button class="btn gcancel" type="button" onclick="logoutDo(1)">Odhlásiť aj tak</button>`;if(b)b.disabled=false;return}}
+  rememberAcc();clearTimeout(cloudTimer);stageStop();music(null);const c=document.querySelector('.chk');if(c)c.remove();
+  S=def();S.intro=false;save();setOpen=false;L=null;gate();toast('🚪 Si odhlásený. Prihlás sa kódom účtu.')}
 // ---- This device in the author's sheet: id + approval status as the script sees it ----
 let devSt;  // undefined = not checked yet, 'checking', 'err', or a status from authApi ('ok','pending','denied','')
 const DEV_ST={ok:'✅ schválené',pending:'⏳ čaká na schválenie',denied:'⛔ zamietnuté','':'❓ v tabuľke nie je',checking:'🔄 overujem…',err:'⚠️ nepodarilo sa overiť (skontroluj internet)'};
@@ -1783,12 +1798,12 @@ async function devRequest(){devSt='checking';devShow();
   devShow()}
 function copyDev(){const id=devId();try{navigator.clipboard.writeText(id).then(()=>toast('ID je skopírované'),()=>toast('ID: '+id))}catch(e){toast('ID: '+id)}}
 function copyCode(){try{navigator.clipboard.writeText(S.code).then(()=>toast('Kód je skopírovaný'),()=>toast('Kód si opíš: '+S.code))}catch(e){toast('Kód si opíš: '+S.code)}}
-function restoreScreen(){
+function restoreScreen(pre){
   setOpen=true;
-  app.innerHTML=`<div class="res"><div class="big">🔑</div><h1>Obnoviť účet</h1>
-  <p>Zadaj kód účtu zo starého telefónu (nájdeš ho v ⚙️ Nastaveniach → Môj účet).</p>
-  <input class="in" id="rcode" maxlength="20" placeholder="NELKA-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
-  <button class="btn" id="rbtn" onclick="restoreDo()">Obnoviť</button><button class="btn ok" onclick="setOpen=false;gate()">Späť</button>
+  app.innerHTML=`<div class="res"><div class="big">🔑</div><h1>Prihlásiť sa</h1>
+  <p>Zadaj kód účtu (nájdeš ho v ⚙️ Nastaveniach → Môj účet).</p>
+  <input class="in" id="rcode" maxlength="20" placeholder="NELKA-XXXX-XXXX" value="${escH(pre||'')}" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <button class="btn" id="rbtn" onclick="restoreDo()">Prihlásiť sa</button><button class="btn ok" onclick="setOpen=false;gate()">Späť</button>
   <p class="note" id="rmsg"></p></div>`}
 async function restoreDo(){
   const code=$('#rcode').value.toUpperCase().replace(/[^A-Z0-9-]/g,'');const m=$('#rmsg');
@@ -1798,7 +1813,7 @@ async function restoreDo(){
     if(j.status==='badcode'){m.textContent='Taký kód nepoznám. Skontroluj ho a skús znova.';$('#rbtn').disabled=false;return}
     let d={};try{d=JSON.parse(j.data||'{}')}catch(e){}
     S=Object.assign(def(),d,{dev:j.id,code:j.code,auth:st||'pending',name:j.name||d.name||''});save();setOpen=false;
-    if(S.auth==='ok'){home();SFX.win();burst(80);toast('🎉 Účet je obnovený!')}else gate()}
+    if(S.auth==='ok'){home();SFX.win();burst(80);toast('🎉 Si prihlásený!')}else gate()}
   catch(e){m.textContent='Nepodarilo sa spojiť. Skontroluj internet. ('+authErr+')';$('#rbtn').disabled=false}}
 
 // ---- Own lessons from a photo (read by Gemini in the author's Google script) ----
